@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CareerVerse</title>
+  <style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body { font-family: 'Segoe UI', Arial, sans-serif; background: #0f172a; color: #e2e8f0; }
+nav { position: sticky; top: 0; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 16px; background: #0f172aee; z-index: 5; }
+nav a { color: #cbd5e1; margin-left: 14px; text-decoration: none; }
+header { text-align: center; padding: 80px 16px; background: linear-gradient(135deg, #4f46e5, #db2777); color: #fff; }
+header h1 { font-size: clamp(30px, 6vw, 54px); margin-bottom: 14px; }
+.btn { display: inline-block; margin-top: 20px; padding: 12px 26px; border-radius: 30px; background: #fde047; color: #111827; font-weight: bold; text-decoration: none; }
+section { max-width: 1000px; margin: auto; padding: 50px 16px; }
+h2 { text-align: center; margin-bottom: 24px; }
+.cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; }
+.card { width: 300px; background: #1e293b; border-radius: 18px; overflow: hidden; transition: transform .2s; }
+.card:hover { transform: translateY(-8px); box-shadow: 0 12px 30px #6366f155; }
+.card svg { display: block; width: 100%; }
+.card div { padding: 16px; }
+.card .btn { margin-top: 12px; padding: 9px 18px; }
+.row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-bottom: 18px; }
+select { padding: 10px; border-radius: 10px; font-size: 15px; max-width: 100%; }
+.box { width: 100%; background: #1e293b; border-radius: 16px; padding: 20px; }
+.bar { height: 14px; border-radius: 7px; margin: 4px 0; }
+.metric { margin-bottom: 14px; }
+label { display: block; padding: 9px 0; }
+.done { text-decoration: line-through; color: #4ade80; }
+.note { text-align: center; color: #94a3b8; margin-top: 10px; font-size: 13px; }
+table { border-collapse: collapse; }
+td, th { padding: 10px; text-align: left; border-bottom: 1px solid #334155; }
+footer { text-align: center; padding: 24px; color: #64748b; }
+header { position: relative; overflow: hidden; background: linear-gradient(120deg, #4f46e5, #db2777, #f59e0b, #4f46e5); background-size: 300% 300%; animation: shift 10s ease infinite; padding: 110px 16px 60px; }
+@keyframes shift { 50% { background-position: 100% 50%; } }
+.float { position: absolute; font-size: 56px; animation: float 4s ease-in-out infinite; opacity: .9; }
+.f1 { left: 8%; top: 40px; } .f2 { right: 10%; top: 30px; animation-delay: 1s; } .f3 { left: 14%; bottom: 120px; animation-delay: 2s; }
+.f4 { right: 15%; bottom: 130px; animation-delay: .5s; } .f5 { left: 48%; top: 20px; animation-delay: 1.5s; }
+@keyframes float { 50% { transform: translateY(-18px) rotate(8deg); } }
+@media (max-width: 600px) { .float { font-size: 30px; } }
+.btn { border: 0; cursor: pointer; font-size: 15px; transition: transform .2s; }
+.btn:hover { transform: scale(1.08); } .btn:disabled { opacity: .4; }
+.big { font-size: 19px; box-shadow: 0 8px 30px #0006; }
+.stats { display: flex; justify-content: center; flex-wrap: wrap; gap: 16px; margin-top: 40px; }
+.stats div { background: #ffffff26; border-radius: 16px; padding: 12px 28px; } .stats b { display: block; font-size: 28px; }
+#lang { margin-left: 14px; padding: 4px 12px; border-radius: 14px; border: 0; cursor: pointer; }
+.center { text-align: center; }
+.opt { display: inline-block; margin: 8px; padding: 12px 18px; border: 0; border-radius: 12px; background: #4f46e5; color: #fff; cursor: pointer; font-size: 15px; }
+.opt:hover { background: #db2777; }
+.result svg { width: 280px; max-width: 100%; border-radius: 14px; }
+.track { background: #334155; border-radius: 7px; }
+input { padding: 10px; border-radius: 10px; border: 0; font-size: 15px; }
+</style>
+</head>
+<body>
+  <nav><b>🎓 CareerVerse</b><span><a href="#careers" data-t="Careers"></a><a href="#finder" data-t="Find my career"></a><a href="#compare" data-t="Compare"></a><a href="#roadmap" data-t="Roadmap"></a><a href="#progress" data-t="My progress"></a><a href="#cert" data-t="Certificate"></a><select id="lang" aria-label="Language"><option value="en">English</option><option value="ta">தமிழ்</option></select></span></nav>
+  <header>
+    <span class="float f1">🩺</span><span class="float f2">✈️</span><span class="float f3">💻</span><span class="float f4">⚖️</span><span class="float f5">📚</span>
+    <h1 data-t="Try a career before you choose it"></h1>
+    <p data-t="Walk inside real workplaces, talk to the people, finish a day’s task and win a certificate."></p>
+    <a class="btn big" href="world.html?career=hospital" data-t="Start exploring"></a>
+    <div class="stats"><div><b>5</b><span data-t="Workplaces"></span></div><div><b>VR</b><span data-t="WebXR ready"></span></div><div><b>2</b><span data-t="Languages"></span></div></div>
+  </header>
+  <section id="careers"><h2 data-t="Choose your career"></h2><div class="cards" id="cards"></div></section>
+  <section id="finder"><h2 data-t="Which career suits you?"></h2><div id="finderBox" class="box center"></div></section>
+  <section id="compare"><h2 data-t="Career comparison dashboard"></h2>
+    <div class="row"><select id="a"></select><select id="b"></select></div>
+    <div id="bars" class="box"></div>
+    <p class="note" data-t="Ratings are sample values for this demo, not market data."></p>
+  </section>
+
+  <section id="roadmap"><h2 data-t="Personalized learning roadmap"></h2>
+    <div class="row">
+      <select id="who"></select>
+      <select id="stage"><option value="0" data-t="I am in school (10th or below)"></option><option value="1" data-t="I finished 12th"></option><option value="2" data-t="I am in college for this field"></option></select>
+    </div>
+    <div id="steps" class="box"></div>
+  </section>
+
+  <section id="progress"><h2 data-t="My progress"></h2><div id="progressBox" class="box"></div>
+    <div class="center"><button class="btn" id="resetProgress">Reset progress</button></div></section>
+  <section id="cert"><h2 data-t="Get your certificate"></h2>
+    <div class="row"><input id="certName" placeholder="Your name"><select id="certCareer"></select>
+    <button class="btn" id="certButton" data-t="Download certificate"></button></div><p class="note" id="certNote"></p></section>
+  <script>
+// All career data. Edit this file to change text or quiz questions.
+const CAREERS = {
+  hospital: {
+    title: 'Doctor / Nurse', place: 'Hospital', color: '#0ea5e9',
+    about: 'Treat patients and help people recover.',
+    scores: { Demand: 5, Salary: 4, Study: 5, Helping: 5 },
+    path: ['11th-12th with Physics, Chemistry, Biology', 'Clear NEET', 'MBBS with internship (about 5.5 years)', 'Register with the medical council', 'Specialise (MD / MS)'],
+    quiz: [['What does a stethoscope check?', ['Heart and lungs', 'Eyesight', 'Height'], 0],
+           ['Normal body temperature is about?', ['27°C', '37°C', '47°C'], 1],
+           ['Who monitors patients and gives medicines on time?', ['Pilot', 'Lawyer', 'Nurse'], 2]]
+  },
+  school: {
+    title: 'Teacher', place: 'School', color: '#f59e0b',
+    about: 'Teach students and shape their future.',
+    scores: { Demand: 4, Salary: 3, Study: 3, Helping: 5 },
+    path: ['12th in your favourite subjects', 'Bachelor degree', 'B.Ed', 'Clear TET or another eligibility test', 'Apply to schools'],
+    quiz: [['What does a teacher prepare before class?', ['Lesson plan', 'Flight plan', 'Prescription'], 0],
+           ['The most useful teaching skill is?', ['Driving', 'Clear communication', 'Cooking'], 1],
+           ['Which degree prepares you to teach in schools?', ['LLB', 'MBBS', 'B.Ed'], 2]]
+  },
+  software: {
+    title: 'Software Engineer', place: 'IT Office', color: '#8b5cf6',
+    about: 'Build apps and websites that solve problems.',
+    scores: { Demand: 4, Salary: 4, Study: 4, Helping: 3 },
+    path: ['12th with Maths', 'B.E. / B.Tech in CSE', 'Learn coding and Git', 'Build projects and do an internship', 'Attend placements'],
+    quiz: [['Which language gives a web page its structure?', ['HTML', 'SQL', 'C'], 0],
+           ['A "bug" in software means?', ['A feature', 'An error', 'A server'], 1],
+           ['Which tool tracks code changes?', ['Paint', 'Excel', 'Git'], 2]]
+  },
+  airport: {
+    title: 'Pilot', place: 'Airport', color: '#10b981',
+    about: 'Fly aircraft and carry passengers safely.',
+    scores: { Demand: 3, Salary: 5, Study: 4, Helping: 3 },
+    path: ['12th with Physics and Maths', 'Clear the DGCA medical test', 'Join a flying school', 'Get a Commercial Pilot Licence', 'Join an airline and get type training'],
+    quiz: [['Where does the pilot sit?', ['Cockpit', 'Cabin galley', 'Cargo hold'], 0],
+           ['Who guides planes from the ground?', ['Nurse', 'Air Traffic Control', 'Judge'], 1],
+           ['The flight "black box" is usually painted?', ['Black', 'White', 'Orange'], 2]]
+  },
+  court: {
+    title: 'Lawyer', place: 'Court', color: '#ef4444',
+    about: 'Protect people\'s rights and argue cases.',
+    scores: { Demand: 3, Salary: 4, Study: 4, Helping: 4 },
+    path: ['12th in any stream', 'Clear CLAT or another law entrance', 'LLB (5 year course after 12th)', 'Enrol with the Bar Council', 'Clear AIBE and practise'],
+    quiz: [['Who gives the judgement?', ['Judge', 'Witness', 'Clerk'], 0],
+           ['Proof shown in court is called?', ['Syllabus', 'Evidence', 'Dosage'], 1],
+           ['Which degree is needed to be a lawyer?', ['B.Ed', 'MBBS', 'LLB'], 2]]
+  }
+};
+
+// Illustrations are drawn with SVG, so no image files are needed
+function art(id) {
+  const person = (x, coat) => `<circle cx="${x}" cy="92" r="16" fill="#f2c29b"/><path d="M${x-16} 90q16-28 32 0z" fill="#3f2a1d"/><rect x="${x-20}" y="108" width="40" height="52" rx="14" fill="${coat}"/>`;
+  const scenes = {
+    hospital: `<rect width="320" height="180" fill="#e0f2fe"/><rect x="130" y="14" width="60" height="50" rx="8" fill="#fff"/><path d="M153 22h14v10h10v14h-10v10h-14V46h-10V32h10z" fill="#ef4444"/><rect x="150" y="125" width="140" height="22" rx="6" fill="#38bdf8"/><circle cx="270" cy="115" r="12" fill="#f2c29b"/><rect x="155" y="147" width="8" height="22" fill="#64748b"/><rect x="278" y="147" width="8" height="22" fill="#64748b"/>${person(55,'#fff')}${person(108,'#f9a8d4')}`,
+    school: `<rect width="320" height="180" fill="#fef3c7"/><rect x="90" y="20" width="200" height="90" rx="6" fill="#14532d"/><text x="190" y="72" font-size="26" text-anchor="middle" fill="#fff">A B C  1 2 3</text>${person(50,'#f59e0b')}<g fill="#92400e"><rect x="110" y="140" width="55" height="12"/><rect x="185" y="140" width="55" height="12"/><rect x="260" y="140" width="45" height="12"/></g><g fill="#3f2a1d"><circle cx="137" cy="132" r="11"/><circle cx="212" cy="132" r="11"/><circle cx="282" cy="132" r="11"/></g>`,
+    software: `<rect width="320" height="180" fill="#ede9fe"/><rect x="120" y="35" width="150" height="90" rx="8" fill="#0f172a"/><g fill="#a78bfa"><rect x="134" y="50" width="70" height="7"/><rect x="148" y="66" width="100" height="7"/><rect x="148" y="82" width="60" height="7"/><rect x="134" y="98" width="90" height="7"/></g><rect x="185" y="125" width="20" height="20" fill="#475569"/><rect x="90" y="145" width="210" height="12" fill="#92400e"/>${person(55,'#7c3aed')}`,
+    airport: `<rect width="320" height="180" fill="#bae6fd"/><rect y="145" width="320" height="35" fill="#475569"/><path d="M20 162h50m30 0h50m30 0h50m30 0h50" stroke="#fff" stroke-width="4"/><g fill="#fff"><rect x="100" y="55" width="180" height="34" rx="17"/><path d="M175 75l-35 55h24l52-55z"/><path d="M112 60l-18-38h20l30 38z"/></g><g fill="#0ea5e9"><circle cx="200" cy="68" r="5"/><circle cx="220" cy="68" r="5"/><circle cx="240" cy="68" r="5"/></g>${person(55,'#1e3a8a')}`,
+    court: `<rect width="320" height="180" fill="#fee2e2"/><g stroke="#92400e" stroke-width="6" fill="none"><path d="M215 30v100M165 50h100M165 50l-20 40h40zM265 50l-20 40h40z"/></g><rect x="185" y="130" width="60" height="10" fill="#92400e"/><rect x="20" y="145" width="280" height="25" fill="#7c2d12"/>${person(70,'#111827')}`
+  };
+  return `<svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg">${scenes[id]}</svg>`;
+}
+</script>
+  <script>
+// Tamil translations. t('English text') returns Tamil when Tamil is selected.
+let lang = 'en';
+try { lang = localStorage.getItem('cv-lang') || 'en'; } catch (e) {}
+const TA = {
+  'Ratings are sample values for this demo, not market data.': 'இவை மாதிரி மதிப்பீடுகள் மட்டுமே, உண்மையான சந்தைத் தரவு அல்ல.',
+  'I am in school (10th or below)': 'நான் பள்ளியில் படிக்கிறேன் (10-ஆம் வகுப்பு வரை)',
+  'I finished 12th': '12-ஆம் வகுப்பு முடித்தேன்',
+  'I am in college for this field': 'இந்தத் துறையில் கல்லூரியில் படிக்கிறேன்',
+  'Workplaces': 'வேலை இடங்கள்',
+  'WebXR ready': 'VR வசதி',
+  'Languages': 'மொழிகள்',
+  'Your name': 'உங்கள் பெயர்',
+  'Demand': 'தேவை',
+  'Salary': 'சம்பளம்',
+  'Study': 'படிப்பு',
+  'Helping': 'பிறருக்கு உதவி',
+  'Visited': 'பார்த்தது',
+  'Day task': 'ஒரு நாள் பணி',
+  'Quiz': 'வினாடி வினா',
+  'match': 'பொருத்தம்',
+  'Score 2 out of 3 in any VR quiz to unlock your certificate.': 'சான்றிதழ் பெற ஏதேனும் ஒரு வினாடி வினாவில் 3-க்கு 2 மதிப்பெண் எடுக்கவும்.',
+  'Type your name first.': 'முதலில் உங்கள் பெயரை எழுதவும்.',
+  'Certificate of Exploration': 'ஆய்வுச் சான்றிதழ்',
+  'This is to certify that': 'இதன் மூலம் சான்றளிக்கப்படுவது',
+  'Completed the quiz': 'வினாடி வினாவை முடித்தார்',
+  '11th-12th with Physics, Chemistry, Biology': '11-12-ஆம் வகுப்பில் இயற்பியல், வேதியியல், உயிரியல்',
+  'Clear NEET': 'NEET தேர்வில் தேர்ச்சி',
+  'MBBS with internship (about 5.5 years)': 'பயிற்சியுடன் MBBS (சுமார் 5.5 ஆண்டுகள்)',
+  'Register with the medical council': 'மருத்துவக் கவுன்சிலில் பதிவு',
+  'Specialise (MD / MS)': 'சிறப்புப் படிப்பு (MD / MS)',
+  '12th in your favourite subjects': 'பிடித்த பாடங்களில் 12-ஆம் வகுப்பு',
+  'Bachelor degree': 'இளநிலைப் பட்டம்',
+  'B.Ed': 'B.Ed பட்டம்',
+  'Clear TET or another eligibility test': 'TET அல்லது பிற தகுதித் தேர்வில் தேர்ச்சி',
+  'Apply to schools': 'பள்ளிகளில் விண்ணப்பிக்கவும்',
+  '12th with Maths': 'கணிதத்துடன் 12-ஆம் வகுப்பு',
+  'B.E. / B.Tech in CSE': 'B.E. / B.Tech CSE',
+  'Learn coding and Git': 'நிரலாக்கம், Git கற்கவும்',
+  'Build projects and do an internship': 'திட்டங்கள் செய்து பயிற்சி பெறவும்',
+  'Attend placements': 'வேலைவாய்ப்புத் தேர்வில் பங்கேற்கவும்',
+  '12th with Physics and Maths': 'இயற்பியல், கணிதத்துடன் 12-ஆம் வகுப்பு',
+  'Clear the DGCA medical test': 'DGCA மருத்துவச் சோதனையில் தேர்ச்சி',
+  'Join a flying school': 'விமானப் பயிற்சிப் பள்ளியில் சேரவும்',
+  'Get a Commercial Pilot Licence': 'வணிக விமானி உரிமம் பெறவும்',
+  'Join an airline and get type training': 'விமான நிறுவனத்தில் சேர்ந்து பயிற்சி பெறவும்',
+  '12th in any stream': 'எந்தப் பிரிவிலும் 12-ஆம் வகுப்பு',
+  'Clear CLAT or another law entrance': 'CLAT அல்லது பிற சட்ட நுழைவுத் தேர்வு',
+  'LLB (5 year course after 12th)': 'LLB (12-க்குப் பிறகு 5 ஆண்டுகள்)',
+  'Enrol with the Bar Council': 'பார் கவுன்சிலில் பதிவு',
+  'Clear AIBE and practise': 'AIBE தேர்ச்சி பெற்று தொழில் செய்யவும்',
+  'What does a stethoscope check?': 'ஸ்டெதஸ்கோப் எதைச் சோதிக்கும்?',
+  'Heart and lungs': 'இதயம், நுரையீரல்',
+  'Eyesight': 'கண் பார்வை',
+  'Height': 'உயரம்',
+  'Normal body temperature is about?': 'உடலின் இயல்பான வெப்பநிலை?',
+  'Who monitors patients and gives medicines on time?': 'நோயாளிகளைக் கவனித்து மருந்து தருபவர் யார்?',
+  'Nurse': 'செவிலியர்',
+  'What does a teacher prepare before class?': 'வகுப்புக்கு முன் ஆசிரியர் தயாரிப்பது?',
+  'Lesson plan': 'பாடத் திட்டம்',
+  'Flight plan': 'விமானத் திட்டம்',
+  'Prescription': 'மருந்துச் சீட்டு',
+  'The most useful teaching skill is?': 'கற்பிக்க மிகவும் தேவையான திறன்?',
+  'Driving': 'வாகனம் ஓட்டுதல்',
+  'Clear communication': 'தெளிவாகப் பேசுதல்',
+  'Cooking': 'சமையல்',
+  'Which degree prepares you to teach in schools?': 'பள்ளியில் கற்பிக்க எந்தப் பட்டம்?',
+  'Which language gives a web page its structure?': 'இணையப் பக்கத்தின் அமைப்பை உருவாக்கும் மொழி?',
+  'A "bug" in software means?': 'மென்பொருளில் "bug" என்றால்?',
+  'A feature': 'ஒரு வசதி',
+  'An error': 'ஒரு பிழை',
+  'A server': 'ஒரு சர்வர்',
+  'Which tool tracks code changes?': 'நிரல் மாற்றங்களைக் கண்காணிக்கும் கருவி?',
+  'Where does the pilot sit?': 'விமானி எங்கு அமர்வார்?',
+  'Cockpit': 'விமானி அறை',
+  'Cabin galley': 'உணவு அறை',
+  'Cargo hold': 'சரக்கு அறை',
+  'Who guides planes from the ground?': 'தரையிலிருந்து விமானங்களை வழிநடத்துவது யார்?',
+  'Air Traffic Control': 'வான் போக்குவரத்துக் கட்டுப்பாடு',
+  'Judge': 'நீதிபதி',
+  'The flight "black box" is usually painted?': 'விமானக் "கருப்புப் பெட்டி" என்ன நிறம்?',
+  'Black': 'கருப்பு',
+  'White': 'வெள்ளை',
+  'Orange': 'ஆரஞ்சு',
+  'Who gives the judgement?': 'தீர்ப்பு வழங்குபவர் யார்?',
+  'Witness': 'சாட்சி',
+  'Clerk': 'எழுத்தர்',
+  'Proof shown in court is called?': 'நீதிமன்றத்தில் காட்டும் நிரூபணத்தின் பெயர்?',
+  'Syllabus': 'பாடத்திட்டம்',
+  'Evidence': 'ஆதாரம்',
+  'Dosage': 'மருந்தளவு',
+  'Which degree is needed to be a lawyer?': 'வழக்கறிஞராக எந்தப் பட்டம் தேவை?',
+  'Pick an answer': 'ஒரு விடையைத் தேர்வு செய்யவும்',
+  'Correct!': 'சரியான விடை!',
+  'Answer': 'விடை',
+  'Score': 'மதிப்பெண்',
+  'Finished!': 'முடிந்தது!',
+  'Quiz finished. Your score is': 'வினாடி வினா முடிந்தது. உங்கள் மதிப்பெண்',
+  'Play again': 'மீண்டும் விளையாடு',
+  'Great work': 'அருமை',
+  'Click the yellow dots to explore': 'மஞ்சள் புள்ளிகளைத் தொட்டுப் பாருங்கள்',
+  'Visit another place': 'வேறு இடத்துக்குச் செல்',
+  'Welcome': 'வரவேற்கிறோம்',
+  'Sound: On': 'ஒலி: ஆன்',
+  'Sound: Off': 'ஒலி: ஆஃப்',
+  'Website': 'இணையதளம்',
+  'Enter': 'உள்ளே செல்',
+  'Phone VR Box (look to select)': 'ஃபோன் VR பெட்டி (பார்த்துத் தேர்வு)',
+  'Drag to look, W A S D to walk.': 'பார்க்க இழுக்கவும், நடக்க W A S D.',
+  'Click people and objects with yellow dots. Take the quiz.': 'மஞ்சள் புள்ளி உள்ள ஆட்களையும் பொருட்களையும் தொடவும். வினாடி வினா எழுதவும்.',
+  'Doctor': 'மருத்துவர்',
+  'Reception': 'வரவேற்பு',
+  'Engineer': 'பொறியாளர்',
+  'Cabin crew': 'விமானப் பணியாளர்',
+  'Patient 1 has fever. The nurse checks temperature every few hours.': 'நோயாளி 1-க்கு காய்ச்சல். செவிலியர் அவ்வப்போது வெப்பநிலை பார்க்கிறார்.',
+  'Patient 2 has a fractured leg. The doctor checks the X-ray.': 'நோயாளி 2-க்கு கால் எலும்பு முறிவு. மருத்துவர் எக்ஸ்ரே பார்க்கிறார்.',
+  'Patient 3 is recovering after surgery and needs rest.': 'நோயாளி 3 அறுவை சிகிச்சைக்குப் பின் ஓய்வில் இருக்கிறார்.',
+  'Heart monitor shows the heartbeat of the patient.': 'இதயத் திரை நோயாளியின் இதயத் துடிப்பைக் காட்டும்.',
+  'Medicine cabinet. Every medicine is given only as prescribed.': 'மருந்து அலமாரி. மருத்துவர் எழுதிய படியே மருந்து தரப்படும்.',
+  'I am the nurse. I give medicines, check vitals and care for patients.': 'நான் செவிலியர். மருந்து கொடுத்து, உடல்நிலையைச் சோதித்து, நோயாளிகளைக் கவனிக்கிறேன்.',
+  'Welcome to reception. Patients register here before meeting the doctor.': 'வரவேற்பு. மருத்துவரைப் பார்க்கும் முன் இங்கே பதிவு செய்யவும்.',
+  'Operation theatre. Surgeons operate here in a very clean room.': 'அறுவை சிகிச்சை அறை. மிகச் சுத்தமான இந்த அறையில் அறுவை சிகிச்சை நடக்கும்.',
+  'Pharmacy. Patients collect medicines here.': 'மருந்தகம். நோயாளிகள் இங்கே மருந்து பெறுவார்கள்.',
+  'Ambulance. It brings emergency patients to the hospital quickly.': 'ஆம்புலன்ஸ். அவசர நோயாளிகளை விரைவாக மருத்துவமனைக்குக் கொண்டு வரும்.',
+  'Wheelchair. It helps patients who cannot walk.': 'சக்கர நாற்காலி. நடக்க முடியாத நோயாளிகளுக்கு உதவும்.',
+  'WARD': 'வார்டு',
+  'OPERATION THEATRE': 'அறுவை அரங்கு',
+  'PHARMACY': 'மருந்தகம்',
+  'RECEPTION': 'வரவேற்பு',
+  'EMERGENCY': 'அவசரப் பிரிவு',
+  'AMBULANCE 108': 'ஆம்புலன்ஸ் 108',
+  'Blackboard. The teacher explains ideas step by step with drawings.': 'கரும்பலகை. ஆசிரியர் படம் வரைந்து படிப்படியாக விளக்குவார்.',
+  'Today\'s lesson: Water Cycle': 'இன்றைய பாடம்: நீர் சுழற்சி',
+  'Evaporation > Condensation > Rain': 'ஆவியாதல் > குளிர்தல் > மழை',
+  'I am a student. I like classes with examples and activities.': 'நான் மாணவர். எடுத்துக்காட்டும் செயல்பாடும் உள்ள வகுப்பு பிடிக்கும்.',
+  'Globe. Teachers use models to make lessons easy to understand.': 'உலக உருண்டை. பாடம் எளிதில் புரிய ஆசிரியர்கள் மாதிரிகளைப் பயன்படுத்துவர்.',
+  'LIBRARY': 'நூலகம்',
+  'Frontend developer builds the screens users see.': 'Frontend உருவாக்குநர் பயனர் பார்க்கும் திரைகளை உருவாக்குவார்.',
+  'Backend developer builds servers and databases.': 'Backend உருவாக்குநர் சர்வரும் தரவுத்தளமும் உருவாக்குவார்.',
+  'Tester finds bugs before users do.': 'சோதனையாளர் பயனருக்கு முன்பே பிழைகளைக் கண்டுபிடிப்பார்.',
+  'Server rack. Apps and data run on servers like this.': 'சர்வர் அடுக்கு. செயலிகளும் தரவும் இதில் இயங்கும்.',
+  'Plan > Code > Test > Deploy': 'திட்டம் > நிரல் > சோதனை > வெளியீடு',
+  'Whiteboard. The team plans the work before writing code.': 'வெள்ளைப்பலகை. நிரல் எழுதும் முன் குழு திட்டமிடும்.',
+  'MEETING ROOM': 'கூட்ட அறை',
+  'Aircraft. The pilot checks engines, fuel and weather before every flight.': 'விமானம். ஒவ்வொரு பயணத்துக்கு முன்பும் விமானி இயந்திரம், எரிபொருள், வானிலையைச் சோதிப்பார்.',
+  'Control tower. Air traffic controllers guide take off and landing.': 'கட்டுப்பாட்டுக் கோபுரம். விமானம் ஏறவும் இறங்கவும் இங்கிருந்து வழிகாட்டுவர்.',
+  'Luggage. Ground staff load bags safely into the aircraft.': 'பயணப் பெட்டிகள். தரைப் பணியாளர்கள் விமானத்தில் ஏற்றுவர்.',
+  'I am cabin crew. I help passengers and handle emergencies.': 'நான் விமானப் பணியாளர். பயணிகளுக்கு உதவி, அவசரநிலையைக் கையாள்வேன்.',
+  'DEPARTURES: Chennai, Delhi, Mumbai': 'புறப்பாடு: சென்னை, டெல்லி, மும்பை',
+  'TERMINAL 1': 'முனையம் 1',
+  'I am the judge. I listen to both sides and give the judgement based on law.': 'நான் நீதிபதி. இரு தரப்பையும் கேட்டு, சட்டப்படி தீர்ப்பு வழங்குவேன்.',
+  'Gavel. The judge uses it to keep order in court.': 'சுத்தியல். நீதிமன்றத்தில் அமைதி காக்க நீதிபதி பயன்படுத்துவார்.',
+  'Scales of justice. Everyone is equal before the law.': 'நீதித் தராசு. சட்டத்தின் முன் அனைவரும் சமம்.',
+  'I am a witness. I tell the court what I saw.': 'நான் சாட்சி. பார்த்ததை நீதிமன்றத்தில் சொல்வேன்.',
+  'SATYAMEVA JAYATE': 'வாய்மையே வெல்லும்',
+  // website
+  'Careers': 'வேலைகள்', 'Find my career': 'எனக்கான வேலை', 'Compare': 'ஒப்பிடு', 'Roadmap': 'கற்றல் பாதை', 'My progress': 'என் முன்னேற்றம்', 'Certificate': 'சான்றிதழ்',
+  'Try a career before you choose it': 'ஒரு வேலையை தேர்வு செய்யும் முன் முயன்று பாருங்கள்',
+  'Walk inside real workplaces, talk to the people, finish a day’s task and win a certificate.': 'வேலை இடங்களுக்குள் நடந்து, அங்குள்ளவர்களிடம் பேசி, ஒரு நாள் பணியை முடித்து சான்றிதழ் பெறுங்கள்.',
+  'Start exploring': 'சுற்றிப் பார்க்க', 'Choose your career': 'உங்கள் வேலையை தேர்வு செய்யுங்கள்',
+  'Which career suits you?': 'உங்களுக்கு எந்த வேலை பொருந்தும்?', 'Career comparison dashboard': 'வேலை ஒப்பீடு',
+  'Personalized learning roadmap': 'உங்களுக்கான கற்றல் பாதை', 'Get your certificate': 'உங்கள் சான்றிதழ் பெறுங்கள்', 'Download certificate': 'சான்றிதழை பதிவிறக்கு',
+  'Doctor / Nurse': 'மருத்துவர் / செவிலியர்', 'Teacher': 'ஆசிரியர்', 'Software Engineer': 'மென்பொருள் பொறியாளர்', 'Pilot': 'விமானி', 'Lawyer': 'வழக்கறிஞர்',
+  'Hospital': 'மருத்துவமனை', 'School': 'பள்ளி', 'IT Office': 'ஐடி அலுவலகம்', 'Airport': 'விமான நிலையம்', 'Court': 'நீதிமன்றம்',
+  'Treat patients and help people recover.': 'நோயாளிகளுக்கு சிகிச்சை அளித்து குணமாக உதவுங்கள்.',
+  'Teach students and shape their future.': 'மாணவர்களுக்கு கற்பித்து அவர்களின் எதிர்காலத்தை உருவாக்குங்கள்.',
+  'Build apps and websites that solve problems.': 'பிரச்சனைகளை தீர்க்கும் செயலிகளையும் இணையதளங்களையும் உருவாக்குங்கள்.',
+  'Fly aircraft and carry passengers safely.': 'விமானத்தை இயக்கி பயணிகளை பாதுகாப்பாக கொண்டு செல்லுங்கள்.',
+  'Protect people\'s rights and argue cases.': 'மக்களின் உரிமைகளை காத்து வழக்குகளை வாதிடுங்கள்.',
+  'What do you enjoy most?': 'உங்களுக்கு மிகவும் பிடித்தது எது?', 'Caring for people': 'மக்களை கவனிப்பது', 'Explaining things': 'விளக்கிச் சொல்வது', 'Using computers': 'கணினி பயன்படுத்துவது', 'Travelling': 'பயணம் செய்வது', 'Debating': 'விவாதிப்பது',
+  'Favourite subject?': 'பிடித்த பாடம்?', 'Biology': 'உயிரியல்', 'Languages': 'மொழிகள்', 'Maths': 'கணிதம்', 'Physics': 'இயற்பியல்', 'History and civics': 'வரலாறு, குடிமையியல்',
+  'Where would you like to work?': 'எங்கு வேலை செய்ய விருப்பம்?',
+  'Friends say you are...': 'நண்பர்கள் உங்களை எப்படி சொல்வார்கள்?', 'Kind': 'இரக்கமானவர்', 'Patient': 'பொறுமையானவர்', 'A problem solver': 'பிரச்சனை தீர்ப்பவர்', 'Brave and calm': 'தைரியமும் அமைதியும்', 'Good at speaking': 'நன்றாக பேசுபவர்',
+  'Your dream?': 'உங்கள் கனவு?', 'Save lives': 'உயிர்களை காப்பது', 'Guide young minds': 'இளையோரை வழிநடத்துவது', 'Create an app': 'ஒரு செயலி உருவாக்குவது', 'Fly in the sky': 'வானில் பறப்பது', 'Fight for justice': 'நீதிக்காக போராடுவது',
+  // VR: people
+  'I am the doctor. I examine patients, find the illness and plan treatment.': 'நான் மருத்துவர். நோயாளிகளை பரிசோதித்து, நோயை கண்டறிந்து சிகிச்சை அளிக்கிறேன்.',
+  'I am the teacher. I plan lessons, teach, and help students who have doubts.': 'நான் ஆசிரியர். பாடம் திட்டமிட்டு கற்பித்து, சந்தேகங்களை தீர்க்கிறேன்.',
+  'I am a software engineer. I solve problems by writing and testing code with my team.': 'நான் மென்பொருள் பொறியாளர். குழுவுடன் நிரல் எழுதி சோதித்து பிரச்சனைகளை தீர்க்கிறேன்.',
+  'I am the pilot. I fly the aircraft and keep every passenger safe.': 'நான் விமானி. விமானத்தை இயக்கி பயணிகளை பாதுகாக்கிறேன்.',
+  'I am a lawyer. I study the case, collect evidence and argue for my client.': 'நான் வழக்கறிஞர். வழக்கை ஆராய்ந்து, ஆதாரம் திரட்டி வாதிடுகிறேன்.',
+  // VR: chat
+  'What do you do daily?': 'தினமும் என்ன செய்வீர்கள்?', 'How can I become one?': 'நான் எப்படி ஆவது?', 'What is difficult?': 'எது கடினம்?', 'Close': 'மூடு', 'Ask me a question': 'என்னிடம் ஒரு கேள்வி கேளுங்கள்',
+  'I visit wards, check reports and treat patients.': 'வார்டுகளை பார்வையிட்டு, அறிக்கைகளை சோதித்து சிகிச்சை அளிப்பேன்.', 'Take Biology, clear NEET and study MBBS.': 'உயிரியல் எடுத்து, NEET தேர்ச்சி பெற்று MBBS படியுங்கள்.', 'Long hours and quick decisions in emergencies.': 'நீண்ட நேர பணி, அவசரத்தில் விரைவான முடிவுகள்.',
+  'I take classes, correct work and guide students.': 'வகுப்பு எடுத்து, விடைத்தாள் திருத்தி, வழிகாட்டுவேன்.', 'Finish a degree, then B.Ed and an eligibility test.': 'பட்டம், பிறகு B.Ed மற்றும் தகுதித் தேர்வு.', 'Keeping every student interested.': 'எல்லா மாணவர்களின் ஆர்வத்தை தக்கவைப்பது.',
+  'I write code, fix bugs and discuss with my team.': 'நிரல் எழுதி, பிழைகளை சரிசெய்து, குழுவுடன் பேசுவேன்.', 'Study CSE, practise coding and build projects.': 'CSE படித்து, நிரலாக்கம் பழகி, திட்டங்கள் செய்யுங்கள்.', 'Finding hidden bugs and learning new tools.': 'மறைந்த பிழைகளை கண்டுபிடிப்பது, புதிய கருவிகள் கற்பது.',
+  'I check weather and the aircraft, then fly.': 'வானிலையும் விமானத்தையும் சோதித்து பறப்பேன்.', 'Take Physics and Maths, pass the medical and join flying school.': 'இயற்பியல், கணிதம் எடுத்து, மருத்துவ சோதனை தேறி, பறக்கும் பள்ளியில் சேருங்கள்.', 'Staying alert through long flights and bad weather.': 'நீண்ட பயணத்திலும் மோசமான வானிலையிலும் விழிப்பாக இருப்பது.',
+  'I meet clients, read case files and argue in court.': 'கட்சிக்காரர்களை சந்தித்து, கோப்புகளை படித்து, வாதிடுவேன்.', 'Clear a law entrance like CLAT and study LLB.': 'CLAT போன்ற நுழைவுத் தேர்வு எழுதி LLB படியுங்கள்.', 'Heavy reading and building a good practice.': 'நிறைய படிப்பதும் தொழிலை வளர்ப்பதும்.',
+  // VR: tasks
+  'Task': 'பணி', 'Day complete! Well done': 'ஒரு நாள் பணி முடிந்தது! அருமை',
+  'Check Patient 1 (blue blanket)': 'நோயாளி 1-ஐ பார்க்கவும் (நீலப் போர்வை)', 'Report to the Doctor': 'மருத்துவரிடம் சொல்லவும்', 'Get medicine from the cabinet': 'அலமாரியில் மருந்து எடுக்கவும்',
+  'Open the lesson on the blackboard': 'கரும்பலகை பாடத்தை பார்க்கவும்', 'Use the globe to explain': 'உலக உருண்டையை பயன்படுத்தவும்', 'Meet the Teacher for feedback': 'ஆசிரியரை சந்திக்கவும்',
+  'Plan the work on the whiteboard': 'வெள்ளைப்பலகையில் திட்டமிடவும்', 'Ask the Engineer': 'பொறியாளரிடம் கேட்கவும்', 'Deploy to the server rack': 'சர்வரில் வெளியிடவும்',
+  'Get clearance from the Control Tower': 'கட்டுப்பாட்டு கோபுர அனுமதி பெறவும்', 'Check the Aircraft': 'விமானத்தை சோதிக்கவும்', 'Meet the Pilot': 'விமானியை சந்திக்கவும்',
+  'Discuss the case with the Lawyer': 'வழக்கறிஞரிடம் பேசவும்', 'Hear the Witness': 'சாட்சியை கேட்கவும்', 'Present to the Judge': 'நீதிபதியிடம் சமர்ப்பிக்கவும்'
+};
+const t = s => (lang === 'ta' && TA[s]) || s;
+function setLang(value) {
+  lang = value;
+  try { localStorage.setItem('cv-lang', lang); } catch (e) {}
+}
+// progress saved by the VR world and shown on the website
+function getProgress() {
+  try { return JSON.parse(localStorage.getItem('cv-progress')) || {}; } catch (e) { return {}; }
+}
+function setProgress(id, changes) {
+  const all = getProgress();
+  all[id] = Object.assign(all[id] || {}, changes);
+  try { localStorage.setItem('cv-progress', JSON.stringify(all)); } catch (e) {}
+}
+</script>
+  <script>
+const $ = id => document.getElementById(id);
+const load = () => { try { return JSON.parse(localStorage.getItem('cv-steps')) || {}; } catch (e) { return {}; } };
+const done = load();
+
+// career dropdowns and cards
+for (const [id, c] of Object.entries(CAREERS)) for (const s of ['a', 'b', 'who']) $(s).add(new Option(c.title, id));
+$('b').value = 'software';
+function cards() {
+  $('cards').innerHTML = Object.entries(CAREERS).map(([id, c]) => `<article class="card">${art(id)}<div><h3>${t(c.title)}</h3><p>${t(c.about)}</p>
+    <a class="btn" href="world.html?career=${id}">${t(c.place)} → VR</a></div></article>`).join('');
+}
+
+function compare() {
+  const a = CAREERS[$('a').value], b = CAREERS[$('b').value];
+  $('bars').innerHTML = Object.keys(a.scores).map(k => `<div class="metric"><b>${t(k)}</b>` +
+    [a, b].map(c => `<div class="bar" style="width:${c.scores[k] * 20}%;background:${c.color}"></div>
+    <small>${t(c.title)}: ${c.scores[k]}/5</small>`).join('') + '</div>').join('');
+}
+
+function roadmap() {
+  const id = $('who').value, skip = Number($('stage').value);   // later stage = fewer steps left
+  const list = CAREERS[id].path.slice(skip);
+  $('steps').innerHTML = list.map((step, i) => {
+    const key = id + (i + skip), on = done[key];
+    return `<label class="${on ? 'done' : ''}"><input type="checkbox" data-key="${key}" ${on ? 'checked' : ''}> ${t(step)}</label>`;
+  }).join('');
+}
+
+$('steps').onchange = e => {
+  done[e.target.dataset.key] = e.target.checked;
+  try { localStorage.setItem('cv-steps', JSON.stringify(done)); } catch (err) {}
+  roadmap();
+};
+$('a').onchange = $('b').onchange = compare;
+$('who').onchange = $('stage').onchange = roadmap;
+compare();
+roadmap();
+</script>
+  <script>
+/* ---------- Career suggestion quiz ---------- */
+// every option list follows the same order: hospital, school, software, airport, court
+const FINDER = [
+  ['What do you enjoy most?', ['Caring for people', 'Explaining things', 'Using computers', 'Travelling', 'Debating']],
+  ['Favourite subject?', ['Biology', 'Languages', 'Maths', 'Physics', 'History and civics']],
+  ['Where would you like to work?', ['Hospital', 'School', 'IT Office', 'Airport', 'Court']],
+  ['Friends say you are...', ['Kind', 'Patient', 'A problem solver', 'Brave and calm', 'Good at speaking']],
+  ['Your dream?', ['Save lives', 'Guide young minds', 'Create an app', 'Fly in the sky', 'Fight for justice']]
+];
+const ids = Object.keys(CAREERS);
+let answers = [];
+function finder() {
+  const n = answers.length;
+  if (n < FINDER.length) {
+    const [q, options] = FINDER[n];
+    $('finderBox').innerHTML = `<small>${n + 1} / ${FINDER.length}</small><h3>${t(q)}</h3>` +
+      options.map((o, i) => `<button class="opt" data-i="${i}">${t(o)}</button>`).join('');
+  } else {
+    const count = ids.map((id, i) => answers.filter(a => a === i).length);
+    const id = ids[count.indexOf(Math.max(...count))];
+    $('finderBox').innerHTML = `<div class="result">${art(id)}</div><h3>${t(CAREERS[id].title)} (${Math.max(...count) * 20}% ${t('match')})</h3>
+      <a class="btn" href="world.html?career=${id}">${t(CAREERS[id].place)} →</a> <button class="opt" data-i="again">↻</button>`;
+  }
+}
+$('finderBox').onclick = e => {
+  const i = e.target.dataset.i;
+  if (i === undefined) return;
+  beep(600);
+  if (i === 'again') answers = []; else answers.push(Number(i));
+  finder();
+};
+
+/* ---------- Progress dashboard ---------- */
+function progress() {
+  const p = getProgress();
+  $('progressBox').innerHTML = ids.map(id => {
+    const d = p[id] || {};
+    const percent = (d.visited ? 34 : 0) + (d.task ? 33 : 0) + (d.score !== undefined ? 33 : 0);
+    return `<div class="metric"><b>${t(CAREERS[id].place)}</b> ${percent}%
+      <div class="track"><div class="bar" style="width:${percent}%;background:${CAREERS[id].color}"></div></div>
+      <small>${d.visited ? '✔' : '○'} ${t('Visited')} &nbsp; ${d.task ? '✔' : '○'} ${t('Day task')} &nbsp; ${t('Quiz')}: ${d.score !== undefined ? d.score + '/3' : '-'}</small></div>`;
+  }).join('');
+}
+
+/* ---------- Certificate (needs 2 or more correct in that quiz) ---------- */
+function certificate() {
+  const p = getProgress();
+  const passed = ids.filter(id => p[id] && p[id].score >= 2);
+  $('certCareer').innerHTML = passed.map(id => `<option value="${id}">${t(CAREERS[id].title)}</option>`).join('');
+  $('certButton').disabled = !passed.length;
+  $('certNote').textContent = passed.length ? '' : t('Score 2 out of 3 in any VR quiz to unlock your certificate.');
+}
+$('certButton').onclick = () => {
+  const name = $('certName').value.trim();
+  if (!name) { $('certNote').textContent = t('Type your name first.'); return; }
+  const c = CAREERS[$('certCareer').value];
+  const canvas = document.createElement('canvas');
+  canvas.width = 1200; canvas.height = 800;
+  const x = canvas.getContext('2d');
+  x.fillStyle = '#fffbeb'; x.fillRect(0, 0, 1200, 800);
+  x.strokeStyle = c.color; x.lineWidth = 24; x.strokeRect(30, 30, 1140, 740);
+  x.textAlign = 'center';
+  const line = (words, y, size, color) => { x.font = `bold ${size}px Georgia`; x.fillStyle = color; x.fillText(words, 600, y, 1050); };
+  line('CareerVerse', 150, 44, c.color);
+  line(t('Certificate of Exploration'), 260, 64, '#111827');
+  line(t('This is to certify that'), 350, 30, '#475569');
+  line(name, 450, 72, c.color);
+  line(`${t(c.place)} - ${t(c.title)}: ${t('Completed the quiz')}`, 540, 32, '#475569');
+  line(new Date().toLocaleDateString('en-IN'), 660, 28, '#475569');
+  const link = document.createElement('a');
+  link.download = 'certificate.png';
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+};
+
+/* ---------- Language and sounds ---------- */
+function beep(freq) {
+  try {
+    const a = beep.audio || (beep.audio = new AudioContext());
+    const o = a.createOscillator(), g = a.createGain();
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(0.08, a.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + 0.2);
+    o.connect(g).connect(a.destination);
+    o.start(); o.stop(a.currentTime + 0.2);
+  } catch (e) {}
+}
+function translatePage() {
+  document.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
+  $('lang').value = lang;
+  document.documentElement.lang = lang;
+  $('certName').placeholder = t('Your name');
+  for (const s of ['a', 'b', 'who']) [...$(s).options].forEach(o => { o.textContent = t(CAREERS[o.value].title); });
+}
+function renderAll() { translatePage(); cards(); finder(); compare(); roadmap(); progress(); certificate(); }
+$('lang').onchange = e => { setLang(e.target.value); renderAll(); };
+document.addEventListener('click', e => { if (e.target.closest('.btn')) beep(700); });
+window.addEventListener('pageshow', () => { progress(); certificate(); });
+renderAll();
+</script>
+<script>
+document.getElementById('resetProgress').onclick = () => {
+  if (!confirm('Delete all progress?')) return;
+  try { Object.keys(localStorage).filter(k => k.startsWith('cv-') && k !== 'cv-lang').forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  location.reload();
+};
+</script>
+</body>
+</html>

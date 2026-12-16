@@ -1,0 +1,1486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CareerVerse World</title>
+  <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
+  <style>
+    body { margin: 0; font-family: Arial, sans-serif; }
+    #start { position: fixed; inset: 0; z-index: 20000; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; text-align: center; padding: 16px; color: #fff; background: #0f172af2; }
+    select { padding: 9px; border-radius: 22px; }
+    button, #bar a { padding: 10px 16px; margin: 4px; border: 0; border-radius: 22px; background: #fde047;
+      color: #111827; font-size: 14px; text-decoration: none; cursor: pointer; }
+    #bar { position: fixed; top: 8px; left: 8px; right: 8px; z-index: 10; text-align: center; }
+  </style>
+</head>
+<body>
+  <div id="bar"><a href="index.html" data-t="Website"></a><span id="places"></span><select id="lang" aria-label="Language"><option value="en">English</option><option value="ta">தமிழ்</option></select><button id="soundBtn">Sound: On</button><input id="vol" type="range" min="0" max="1.5" step="0.1" value="1" aria-label="Volume"><button id="exploreBtn">Explore</button></div>
+  <div id="panel" hidden style="position:fixed;inset:64px 12px 12px;z-index:15000;overflow:auto;background:#0f172a;color:#fff;border-radius:16px;padding:16px;text-align:center"></div>
+  <div style="position:fixed;bottom:8px;left:8px;right:8px;z-index:12;text-align:center">
+    <div id="hud" style="background:#0f172ae6;color:#fff;border-radius:14px;padding:8px;font-size:14px"></div>
+    <button id="quizBtn">Quiz</button><button id="gameBtn">Play game</button><button id="soundsBtn">🔊</button>
+  </div>
+  <div id="start">
+    <h1 id="title"></h1>
+    <p><span data-t="Drag to look, W A S D to walk."></span><br><span data-t="Click people and objects with yellow dots. Take the quiz."></span></p>
+    <p id="voiceNote"></p>
+    <button id="startBtn" data-t="Enter"></button>
+    <button id="vrBtn" data-t="VR headset (use controllers)"></button>
+    <button id="gazeBtn" data-t="Phone VR Box (look to select)"></button>
+  </div>
+  <a-scene id="scene" cursor="rayOrigin: mouse" raycaster="objects: .btn, .btn *">
+    <a-sky color="#93c5fd"></a-sky>
+    <a-entity light="type: hemisphere; color: #ffffff; groundColor: #64748b; intensity: 1.7"></a-entity>
+    <a-entity light="type: directional; intensity: 1.1" position="3 6 4"></a-entity>
+    <a-entity id="rig" position="0 0 4" thumb-move>
+      <a-entity id="camera" camera position="0 1.6 0" look-controls wasd-controls="acceleration: 25"></a-entity>
+      <a-entity laser-controls="hand: left" raycaster="objects: .btn, .btn *"></a-entity>
+      <a-entity laser-controls="hand: right" raycaster="objects: .btn, .btn *"></a-entity>
+    </a-entity>
+    <a-entity id="world"></a-entity>
+  </a-scene>
+  <script>
+// All career data. Edit this file to change text or quiz questions.
+const CAREERS = {
+  hospital: {
+    title: 'Doctor / Nurse', place: 'Hospital', color: '#0ea5e9',
+    about: 'Treat patients and help people recover.',
+    scores: { Demand: 5, Salary: 4, Study: 5, Helping: 5 },
+    path: ['11th-12th with Physics, Chemistry, Biology', 'Clear NEET', 'MBBS with internship (about 5.5 years)', 'Register with the medical council', 'Specialise (MD / MS)'],
+    quiz: [['What does a stethoscope check?', ['Heart and lungs', 'Eyesight', 'Height'], 0],
+           ['Normal body temperature is about?', ['27°C', '37°C', '47°C'], 1],
+           ['Who monitors patients and gives medicines on time?', ['Pilot', 'Lawyer', 'Nurse'], 2]]
+  },
+  school: {
+    title: 'Teacher', place: 'School', color: '#f59e0b',
+    about: 'Teach students and shape their future.',
+    scores: { Demand: 4, Salary: 3, Study: 3, Helping: 5 },
+    path: ['12th in your favourite subjects', 'Bachelor degree', 'B.Ed', 'Clear TET or another eligibility test', 'Apply to schools'],
+    quiz: [['What does a teacher prepare before class?', ['Lesson plan', 'Flight plan', 'Prescription'], 0],
+           ['The most useful teaching skill is?', ['Driving', 'Clear communication', 'Cooking'], 1],
+           ['Which degree prepares you to teach in schools?', ['LLB', 'MBBS', 'B.Ed'], 2]]
+  },
+  software: {
+    title: 'Software Engineer', place: 'IT Office', color: '#8b5cf6',
+    about: 'Build apps and websites that solve problems.',
+    scores: { Demand: 4, Salary: 4, Study: 4, Helping: 3 },
+    path: ['12th with Maths', 'B.E. / B.Tech in CSE', 'Learn coding and Git', 'Build projects and do an internship', 'Attend placements'],
+    quiz: [['Which language gives a web page its structure?', ['HTML', 'SQL', 'C'], 0],
+           ['A "bug" in software means?', ['A feature', 'An error', 'A server'], 1],
+           ['Which tool tracks code changes?', ['Paint', 'Excel', 'Git'], 2]]
+  },
+  airport: {
+    title: 'Pilot', place: 'Airport', color: '#10b981',
+    about: 'Fly aircraft and carry passengers safely.',
+    scores: { Demand: 3, Salary: 5, Study: 4, Helping: 3 },
+    path: ['12th with Physics and Maths', 'Clear the DGCA medical test', 'Join a flying school', 'Get a Commercial Pilot Licence', 'Join an airline and get type training'],
+    quiz: [['Where does the pilot sit?', ['Cockpit', 'Cabin galley', 'Cargo hold'], 0],
+           ['Who guides planes from the ground?', ['Nurse', 'Air Traffic Control', 'Judge'], 1],
+           ['The flight "black box" is usually painted?', ['Black', 'White', 'Orange'], 2]]
+  },
+  court: {
+    title: 'Lawyer', place: 'Court', color: '#ef4444',
+    about: 'Protect people\'s rights and argue cases.',
+    scores: { Demand: 3, Salary: 4, Study: 4, Helping: 4 },
+    path: ['12th in any stream', 'Clear CLAT or another law entrance', 'LLB (5 year course after 12th)', 'Enrol with the Bar Council', 'Clear AIBE and practise'],
+    quiz: [['Who gives the judgement?', ['Judge', 'Witness', 'Clerk'], 0],
+           ['Proof shown in court is called?', ['Syllabus', 'Evidence', 'Dosage'], 1],
+           ['Which degree is needed to be a lawyer?', ['B.Ed', 'MBBS', 'LLB'], 2]]
+  }
+};
+
+// Illustrations are drawn with SVG, so no image files are needed
+function art(id) {
+  const person = (x, coat) => `<circle cx="${x}" cy="92" r="16" fill="#f2c29b"/><path d="M${x-16} 90q16-28 32 0z" fill="#3f2a1d"/><rect x="${x-20}" y="108" width="40" height="52" rx="14" fill="${coat}"/>`;
+  const scenes = {
+    hospital: `<rect width="320" height="180" fill="#e0f2fe"/><rect x="130" y="14" width="60" height="50" rx="8" fill="#fff"/><path d="M153 22h14v10h10v14h-10v10h-14V46h-10V32h10z" fill="#ef4444"/><rect x="150" y="125" width="140" height="22" rx="6" fill="#38bdf8"/><circle cx="270" cy="115" r="12" fill="#f2c29b"/><rect x="155" y="147" width="8" height="22" fill="#64748b"/><rect x="278" y="147" width="8" height="22" fill="#64748b"/>${person(55,'#fff')}${person(108,'#f9a8d4')}`,
+    school: `<rect width="320" height="180" fill="#fef3c7"/><rect x="90" y="20" width="200" height="90" rx="6" fill="#14532d"/><text x="190" y="72" font-size="26" text-anchor="middle" fill="#fff">A B C  1 2 3</text>${person(50,'#f59e0b')}<g fill="#92400e"><rect x="110" y="140" width="55" height="12"/><rect x="185" y="140" width="55" height="12"/><rect x="260" y="140" width="45" height="12"/></g><g fill="#3f2a1d"><circle cx="137" cy="132" r="11"/><circle cx="212" cy="132" r="11"/><circle cx="282" cy="132" r="11"/></g>`,
+    software: `<rect width="320" height="180" fill="#ede9fe"/><rect x="120" y="35" width="150" height="90" rx="8" fill="#0f172a"/><g fill="#a78bfa"><rect x="134" y="50" width="70" height="7"/><rect x="148" y="66" width="100" height="7"/><rect x="148" y="82" width="60" height="7"/><rect x="134" y="98" width="90" height="7"/></g><rect x="185" y="125" width="20" height="20" fill="#475569"/><rect x="90" y="145" width="210" height="12" fill="#92400e"/>${person(55,'#7c3aed')}`,
+    airport: `<rect width="320" height="180" fill="#bae6fd"/><rect y="145" width="320" height="35" fill="#475569"/><path d="M20 162h50m30 0h50m30 0h50m30 0h50" stroke="#fff" stroke-width="4"/><g fill="#fff"><rect x="100" y="55" width="180" height="34" rx="17"/><path d="M175 75l-35 55h24l52-55z"/><path d="M112 60l-18-38h20l30 38z"/></g><g fill="#0ea5e9"><circle cx="200" cy="68" r="5"/><circle cx="220" cy="68" r="5"/><circle cx="240" cy="68" r="5"/></g>${person(55,'#1e3a8a')}`,
+    court: `<rect width="320" height="180" fill="#fee2e2"/><g stroke="#92400e" stroke-width="6" fill="none"><path d="M215 30v100M165 50h100M165 50l-20 40h40zM265 50l-20 40h40z"/></g><rect x="185" y="130" width="60" height="10" fill="#92400e"/><rect x="20" y="145" width="280" height="25" fill="#7c2d12"/>${person(70,'#111827')}`
+  };
+  return `<svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg">${scenes[id]}</svg>`;
+}
+</script>
+  <script>
+// Tamil translations. t('English text') returns Tamil when Tamil is selected.
+let lang = 'en';
+try { lang = localStorage.getItem('cv-lang') || 'en'; } catch (e) {}
+const TA = {
+  'Ratings are sample values for this demo, not market data.': 'இவை மாதிரி மதிப்பீடுகள் மட்டுமே, உண்மையான சந்தைத் தரவு அல்ல.',
+  'I am in school (10th or below)': 'நான் பள்ளியில் படிக்கிறேன் (10-ஆம் வகுப்பு வரை)',
+  'I finished 12th': '12-ஆம் வகுப்பு முடித்தேன்',
+  'I am in college for this field': 'இந்தத் துறையில் கல்லூரியில் படிக்கிறேன்',
+  'Workplaces': 'வேலை இடங்கள்',
+  'WebXR ready': 'VR வசதி',
+  'Languages': 'மொழிகள்',
+  'Your name': 'உங்கள் பெயர்',
+  'Demand': 'தேவை',
+  'Salary': 'சம்பளம்',
+  'Study': 'படிப்பு',
+  'Helping': 'பிறருக்கு உதவி',
+  'Visited': 'பார்த்தது',
+  'Day task': 'ஒரு நாள் பணி',
+  'Quiz': 'வினாடி வினா',
+  'match': 'பொருத்தம்',
+  'Score 2 out of 3 in any VR quiz to unlock your certificate.': 'சான்றிதழ் பெற ஏதேனும் ஒரு வினாடி வினாவில் 3-க்கு 2 மதிப்பெண் எடுக்கவும்.',
+  'Type your name first.': 'முதலில் உங்கள் பெயரை எழுதவும்.',
+  'Certificate of Exploration': 'ஆய்வுச் சான்றிதழ்',
+  'This is to certify that': 'இதன் மூலம் சான்றளிக்கப்படுவது',
+  'Completed the quiz': 'வினாடி வினாவை முடித்தார்',
+  '11th-12th with Physics, Chemistry, Biology': '11-12-ஆம் வகுப்பில் இயற்பியல், வேதியியல், உயிரியல்',
+  'Clear NEET': 'NEET தேர்வில் தேர்ச்சி',
+  'MBBS with internship (about 5.5 years)': 'பயிற்சியுடன் MBBS (சுமார் 5.5 ஆண்டுகள்)',
+  'Register with the medical council': 'மருத்துவக் கவுன்சிலில் பதிவு',
+  'Specialise (MD / MS)': 'சிறப்புப் படிப்பு (MD / MS)',
+  '12th in your favourite subjects': 'பிடித்த பாடங்களில் 12-ஆம் வகுப்பு',
+  'Bachelor degree': 'இளநிலைப் பட்டம்',
+  'B.Ed': 'B.Ed பட்டம்',
+  'Clear TET or another eligibility test': 'TET அல்லது பிற தகுதித் தேர்வில் தேர்ச்சி',
+  'Apply to schools': 'பள்ளிகளில் விண்ணப்பிக்கவும்',
+  '12th with Maths': 'கணிதத்துடன் 12-ஆம் வகுப்பு',
+  'B.E. / B.Tech in CSE': 'B.E. / B.Tech CSE',
+  'Learn coding and Git': 'நிரலாக்கம், Git கற்கவும்',
+  'Build projects and do an internship': 'திட்டங்கள் செய்து பயிற்சி பெறவும்',
+  'Attend placements': 'வேலைவாய்ப்புத் தேர்வில் பங்கேற்கவும்',
+  '12th with Physics and Maths': 'இயற்பியல், கணிதத்துடன் 12-ஆம் வகுப்பு',
+  'Clear the DGCA medical test': 'DGCA மருத்துவச் சோதனையில் தேர்ச்சி',
+  'Join a flying school': 'விமானப் பயிற்சிப் பள்ளியில் சேரவும்',
+  'Get a Commercial Pilot Licence': 'வணிக விமானி உரிமம் பெறவும்',
+  'Join an airline and get type training': 'விமான நிறுவனத்தில் சேர்ந்து பயிற்சி பெறவும்',
+  '12th in any stream': 'எந்தப் பிரிவிலும் 12-ஆம் வகுப்பு',
+  'Clear CLAT or another law entrance': 'CLAT அல்லது பிற சட்ட நுழைவுத் தேர்வு',
+  'LLB (5 year course after 12th)': 'LLB (12-க்குப் பிறகு 5 ஆண்டுகள்)',
+  'Enrol with the Bar Council': 'பார் கவுன்சிலில் பதிவு',
+  'Clear AIBE and practise': 'AIBE தேர்ச்சி பெற்று தொழில் செய்யவும்',
+  'What does a stethoscope check?': 'ஸ்டெதஸ்கோப் எதைச் சோதிக்கும்?',
+  'Heart and lungs': 'இதயம், நுரையீரல்',
+  'Eyesight': 'கண் பார்வை',
+  'Height': 'உயரம்',
+  'Normal body temperature is about?': 'உடலின் இயல்பான வெப்பநிலை?',
+  'Who monitors patients and gives medicines on time?': 'நோயாளிகளைக் கவனித்து மருந்து தருபவர் யார்?',
+  'Nurse': 'செவிலியர்',
+  'What does a teacher prepare before class?': 'வகுப்புக்கு முன் ஆசிரியர் தயாரிப்பது?',
+  'Lesson plan': 'பாடத் திட்டம்',
+  'Flight plan': 'விமானத் திட்டம்',
+  'Prescription': 'மருந்துச் சீட்டு',
+  'The most useful teaching skill is?': 'கற்பிக்க மிகவும் தேவையான திறன்?',
+  'Driving': 'வாகனம் ஓட்டுதல்',
+  'Clear communication': 'தெளிவாகப் பேசுதல்',
+  'Cooking': 'சமையல்',
+  'Which degree prepares you to teach in schools?': 'பள்ளியில் கற்பிக்க எந்தப் பட்டம்?',
+  'Which language gives a web page its structure?': 'இணையப் பக்கத்தின் அமைப்பை உருவாக்கும் மொழி?',
+  'A "bug" in software means?': 'மென்பொருளில் "bug" என்றால்?',
+  'A feature': 'ஒரு வசதி',
+  'An error': 'ஒரு பிழை',
+  'A server': 'ஒரு சர்வர்',
+  'Which tool tracks code changes?': 'நிரல் மாற்றங்களைக் கண்காணிக்கும் கருவி?',
+  'Where does the pilot sit?': 'விமானி எங்கு அமர்வார்?',
+  'Cockpit': 'விமானி அறை',
+  'Cabin galley': 'உணவு அறை',
+  'Cargo hold': 'சரக்கு அறை',
+  'Who guides planes from the ground?': 'தரையிலிருந்து விமானங்களை வழிநடத்துவது யார்?',
+  'Air Traffic Control': 'வான் போக்குவரத்துக் கட்டுப்பாடு',
+  'Judge': 'நீதிபதி',
+  'The flight "black box" is usually painted?': 'விமானக் "கருப்புப் பெட்டி" என்ன நிறம்?',
+  'Black': 'கருப்பு',
+  'White': 'வெள்ளை',
+  'Orange': 'ஆரஞ்சு',
+  'Who gives the judgement?': 'தீர்ப்பு வழங்குபவர் யார்?',
+  'Witness': 'சாட்சி',
+  'Clerk': 'எழுத்தர்',
+  'Proof shown in court is called?': 'நீதிமன்றத்தில் காட்டும் நிரூபணத்தின் பெயர்?',
+  'Syllabus': 'பாடத்திட்டம்',
+  'Evidence': 'ஆதாரம்',
+  'Dosage': 'மருந்தளவு',
+  'Which degree is needed to be a lawyer?': 'வழக்கறிஞராக எந்தப் பட்டம் தேவை?',
+  'Pick an answer': 'ஒரு விடையைத் தேர்வு செய்யவும்',
+  'Correct!': 'சரியான விடை!',
+  'Answer': 'விடை',
+  'Score': 'மதிப்பெண்',
+  'Finished!': 'முடிந்தது!',
+  'Quiz finished. Your score is': 'வினாடி வினா முடிந்தது. உங்கள் மதிப்பெண்',
+  'Play again': 'மீண்டும் விளையாடு',
+  'Great work': 'அருமை',
+  'Click the yellow dots to explore': 'மஞ்சள் புள்ளிகளைத் தொட்டுப் பாருங்கள்',
+  'Visit another place': 'வேறு இடத்துக்குச் செல்',
+  'Welcome': 'வரவேற்கிறோம்',
+  'Sound: On': 'ஒலி: ஆன்',
+  'Sound: Off': 'ஒலி: ஆஃப்',
+  'Website': 'இணையதளம்',
+  'Enter': 'உள்ளே செல்',
+  'Phone VR Box (look to select)': 'ஃபோன் VR பெட்டி (பார்த்துத் தேர்வு)',
+  'Drag to look, W A S D to walk.': 'பார்க்க இழுக்கவும், நடக்க W A S D.',
+  'Click people and objects with yellow dots. Take the quiz.': 'மஞ்சள் புள்ளி உள்ள ஆட்களையும் பொருட்களையும் தொடவும். வினாடி வினா எழுதவும்.',
+  'Doctor': 'மருத்துவர்',
+  'Reception': 'வரவேற்பு',
+  'Engineer': 'பொறியாளர்',
+  'Cabin crew': 'விமானப் பணியாளர்',
+  'Patient 1 has fever. The nurse checks temperature every few hours.': 'நோயாளி 1-க்கு காய்ச்சல். செவிலியர் அவ்வப்போது வெப்பநிலை பார்க்கிறார்.',
+  'Patient 2 has a fractured leg. The doctor checks the X-ray.': 'நோயாளி 2-க்கு கால் எலும்பு முறிவு. மருத்துவர் எக்ஸ்ரே பார்க்கிறார்.',
+  'Patient 3 is recovering after surgery and needs rest.': 'நோயாளி 3 அறுவை சிகிச்சைக்குப் பின் ஓய்வில் இருக்கிறார்.',
+  'Heart monitor shows the heartbeat of the patient.': 'இதயத் திரை நோயாளியின் இதயத் துடிப்பைக் காட்டும்.',
+  'Medicine cabinet. Every medicine is given only as prescribed.': 'மருந்து அலமாரி. மருத்துவர் எழுதிய படியே மருந்து தரப்படும்.',
+  'I am the nurse. I give medicines, check vitals and care for patients.': 'நான் செவிலியர். மருந்து கொடுத்து, உடல்நிலையைச் சோதித்து, நோயாளிகளைக் கவனிக்கிறேன்.',
+  'Welcome to reception. Patients register here before meeting the doctor.': 'வரவேற்பு. மருத்துவரைப் பார்க்கும் முன் இங்கே பதிவு செய்யவும்.',
+  'Operation theatre. Surgeons operate here in a very clean room.': 'அறுவை சிகிச்சை அறை. மிகச் சுத்தமான இந்த அறையில் அறுவை சிகிச்சை நடக்கும்.',
+  'Pharmacy. Patients collect medicines here.': 'மருந்தகம். நோயாளிகள் இங்கே மருந்து பெறுவார்கள்.',
+  'Ambulance. It brings emergency patients to the hospital quickly.': 'ஆம்புலன்ஸ். அவசர நோயாளிகளை விரைவாக மருத்துவமனைக்குக் கொண்டு வரும்.',
+  'Wheelchair. It helps patients who cannot walk.': 'சக்கர நாற்காலி. நடக்க முடியாத நோயாளிகளுக்கு உதவும்.',
+  'WARD': 'வார்டு',
+  'OPERATION THEATRE': 'அறுவை அரங்கு',
+  'PHARMACY': 'மருந்தகம்',
+  'RECEPTION': 'வரவேற்பு',
+  'EMERGENCY': 'அவசரப் பிரிவு',
+  'AMBULANCE 108': 'ஆம்புலன்ஸ் 108',
+  'Blackboard. The teacher explains ideas step by step with drawings.': 'கரும்பலகை. ஆசிரியர் படம் வரைந்து படிப்படியாக விளக்குவார்.',
+  'Today\'s lesson: Water Cycle': 'இன்றைய பாடம்: நீர் சுழற்சி',
+  'Evaporation > Condensation > Rain': 'ஆவியாதல் > குளிர்தல் > மழை',
+  'I am a student. I like classes with examples and activities.': 'நான் மாணவர். எடுத்துக்காட்டும் செயல்பாடும் உள்ள வகுப்பு பிடிக்கும்.',
+  'Globe. Teachers use models to make lessons easy to understand.': 'உலக உருண்டை. பாடம் எளிதில் புரிய ஆசிரியர்கள் மாதிரிகளைப் பயன்படுத்துவர்.',
+  'LIBRARY': 'நூலகம்',
+  'Frontend developer builds the screens users see.': 'Frontend உருவாக்குநர் பயனர் பார்க்கும் திரைகளை உருவாக்குவார்.',
+  'Backend developer builds servers and databases.': 'Backend உருவாக்குநர் சர்வரும் தரவுத்தளமும் உருவாக்குவார்.',
+  'Tester finds bugs before users do.': 'சோதனையாளர் பயனருக்கு முன்பே பிழைகளைக் கண்டுபிடிப்பார்.',
+  'Server rack. Apps and data run on servers like this.': 'சர்வர் அடுக்கு. செயலிகளும் தரவும் இதில் இயங்கும்.',
+  'Plan > Code > Test > Deploy': 'திட்டம் > நிரல் > சோதனை > வெளியீடு',
+  'Whiteboard. The team plans the work before writing code.': 'வெள்ளைப்பலகை. நிரல் எழுதும் முன் குழு திட்டமிடும்.',
+  'MEETING ROOM': 'கூட்ட அறை',
+  'Aircraft. The pilot checks engines, fuel and weather before every flight.': 'விமானம். ஒவ்வொரு பயணத்துக்கு முன்பும் விமானி இயந்திரம், எரிபொருள், வானிலையைச் சோதிப்பார்.',
+  'Control tower. Air traffic controllers guide take off and landing.': 'கட்டுப்பாட்டுக் கோபுரம். விமானம் ஏறவும் இறங்கவும் இங்கிருந்து வழிகாட்டுவர்.',
+  'Luggage. Ground staff load bags safely into the aircraft.': 'பயணப் பெட்டிகள். தரைப் பணியாளர்கள் விமானத்தில் ஏற்றுவர்.',
+  'I am cabin crew. I help passengers and handle emergencies.': 'நான் விமானப் பணியாளர். பயணிகளுக்கு உதவி, அவசரநிலையைக் கையாள்வேன்.',
+  'DEPARTURES: Chennai, Delhi, Mumbai': 'புறப்பாடு: சென்னை, டெல்லி, மும்பை',
+  'TERMINAL 1': 'முனையம் 1',
+  'I am the judge. I listen to both sides and give the judgement based on law.': 'நான் நீதிபதி. இரு தரப்பையும் கேட்டு, சட்டப்படி தீர்ப்பு வழங்குவேன்.',
+  'Gavel. The judge uses it to keep order in court.': 'சுத்தியல். நீதிமன்றத்தில் அமைதி காக்க நீதிபதி பயன்படுத்துவார்.',
+  'Scales of justice. Everyone is equal before the law.': 'நீதித் தராசு. சட்டத்தின் முன் அனைவரும் சமம்.',
+  'I am a witness. I tell the court what I saw.': 'நான் சாட்சி. பார்த்ததை நீதிமன்றத்தில் சொல்வேன்.',
+  'SATYAMEVA JAYATE': 'வாய்மையே வெல்லும்',
+  // website
+  'Careers': 'வேலைகள்', 'Find my career': 'எனக்கான வேலை', 'Compare': 'ஒப்பிடு', 'Roadmap': 'கற்றல் பாதை', 'My progress': 'என் முன்னேற்றம்', 'Certificate': 'சான்றிதழ்',
+  'Try a career before you choose it': 'ஒரு வேலையை தேர்வு செய்யும் முன் முயன்று பாருங்கள்',
+  'Walk inside real workplaces, talk to the people, finish a day’s task and win a certificate.': 'வேலை இடங்களுக்குள் நடந்து, அங்குள்ளவர்களிடம் பேசி, ஒரு நாள் பணியை முடித்து சான்றிதழ் பெறுங்கள்.',
+  'Start exploring': 'சுற்றிப் பார்க்க', 'Choose your career': 'உங்கள் வேலையை தேர்வு செய்யுங்கள்',
+  'Which career suits you?': 'உங்களுக்கு எந்த வேலை பொருந்தும்?', 'Career comparison dashboard': 'வேலை ஒப்பீடு',
+  'Personalized learning roadmap': 'உங்களுக்கான கற்றல் பாதை', 'Get your certificate': 'உங்கள் சான்றிதழ் பெறுங்கள்', 'Download certificate': 'சான்றிதழை பதிவிறக்கு',
+  'Doctor / Nurse': 'மருத்துவர் / செவிலியர்', 'Teacher': 'ஆசிரியர்', 'Software Engineer': 'மென்பொருள் பொறியாளர்', 'Pilot': 'விமானி', 'Lawyer': 'வழக்கறிஞர்',
+  'Hospital': 'மருத்துவமனை', 'School': 'பள்ளி', 'IT Office': 'ஐடி அலுவலகம்', 'Airport': 'விமான நிலையம்', 'Court': 'நீதிமன்றம்',
+  'Treat patients and help people recover.': 'நோயாளிகளுக்கு சிகிச்சை அளித்து குணமாக உதவுங்கள்.',
+  'Teach students and shape their future.': 'மாணவர்களுக்கு கற்பித்து அவர்களின் எதிர்காலத்தை உருவாக்குங்கள்.',
+  'Build apps and websites that solve problems.': 'பிரச்சனைகளை தீர்க்கும் செயலிகளையும் இணையதளங்களையும் உருவாக்குங்கள்.',
+  'Fly aircraft and carry passengers safely.': 'விமானத்தை இயக்கி பயணிகளை பாதுகாப்பாக கொண்டு செல்லுங்கள்.',
+  'Protect people\'s rights and argue cases.': 'மக்களின் உரிமைகளை காத்து வழக்குகளை வாதிடுங்கள்.',
+  'What do you enjoy most?': 'உங்களுக்கு மிகவும் பிடித்தது எது?', 'Caring for people': 'மக்களை கவனிப்பது', 'Explaining things': 'விளக்கிச் சொல்வது', 'Using computers': 'கணினி பயன்படுத்துவது', 'Travelling': 'பயணம் செய்வது', 'Debating': 'விவாதிப்பது',
+  'Favourite subject?': 'பிடித்த பாடம்?', 'Biology': 'உயிரியல்', 'Languages': 'மொழிகள்', 'Maths': 'கணிதம்', 'Physics': 'இயற்பியல்', 'History and civics': 'வரலாறு, குடிமையியல்',
+  'Where would you like to work?': 'எங்கு வேலை செய்ய விருப்பம்?',
+  'Friends say you are...': 'நண்பர்கள் உங்களை எப்படி சொல்வார்கள்?', 'Kind': 'இரக்கமானவர்', 'Patient': 'பொறுமையானவர்', 'A problem solver': 'பிரச்சனை தீர்ப்பவர்', 'Brave and calm': 'தைரியமும் அமைதியும்', 'Good at speaking': 'நன்றாக பேசுபவர்',
+  'Your dream?': 'உங்கள் கனவு?', 'Save lives': 'உயிர்களை காப்பது', 'Guide young minds': 'இளையோரை வழிநடத்துவது', 'Create an app': 'ஒரு செயலி உருவாக்குவது', 'Fly in the sky': 'வானில் பறப்பது', 'Fight for justice': 'நீதிக்காக போராடுவது',
+  // VR: people
+  'I am the doctor. I examine patients, find the illness and plan treatment.': 'நான் மருத்துவர். நோயாளிகளை பரிசோதித்து, நோயை கண்டறிந்து சிகிச்சை அளிக்கிறேன்.',
+  'I am the teacher. I plan lessons, teach, and help students who have doubts.': 'நான் ஆசிரியர். பாடம் திட்டமிட்டு கற்பித்து, சந்தேகங்களை தீர்க்கிறேன்.',
+  'I am a software engineer. I solve problems by writing and testing code with my team.': 'நான் மென்பொருள் பொறியாளர். குழுவுடன் நிரல் எழுதி சோதித்து பிரச்சனைகளை தீர்க்கிறேன்.',
+  'I am the pilot. I fly the aircraft and keep every passenger safe.': 'நான் விமானி. விமானத்தை இயக்கி பயணிகளை பாதுகாக்கிறேன்.',
+  'I am a lawyer. I study the case, collect evidence and argue for my client.': 'நான் வழக்கறிஞர். வழக்கை ஆராய்ந்து, ஆதாரம் திரட்டி வாதிடுகிறேன்.',
+  // VR: chat
+  'What do you do daily?': 'தினமும் என்ன செய்வீர்கள்?', 'How can I become one?': 'நான் எப்படி ஆவது?', 'What is difficult?': 'எது கடினம்?', 'Close': 'மூடு', 'Ask me a question': 'என்னிடம் ஒரு கேள்வி கேளுங்கள்',
+  'I visit wards, check reports and treat patients.': 'வார்டுகளை பார்வையிட்டு, அறிக்கைகளை சோதித்து சிகிச்சை அளிப்பேன்.', 'Take Biology, clear NEET and study MBBS.': 'உயிரியல் எடுத்து, NEET தேர்ச்சி பெற்று MBBS படியுங்கள்.', 'Long hours and quick decisions in emergencies.': 'நீண்ட நேர பணி, அவசரத்தில் விரைவான முடிவுகள்.',
+  'I take classes, correct work and guide students.': 'வகுப்பு எடுத்து, விடைத்தாள் திருத்தி, வழிகாட்டுவேன்.', 'Finish a degree, then B.Ed and an eligibility test.': 'பட்டம், பிறகு B.Ed மற்றும் தகுதித் தேர்வு.', 'Keeping every student interested.': 'எல்லா மாணவர்களின் ஆர்வத்தை தக்கவைப்பது.',
+  'I write code, fix bugs and discuss with my team.': 'நிரல் எழுதி, பிழைகளை சரிசெய்து, குழுவுடன் பேசுவேன்.', 'Study CSE, practise coding and build projects.': 'CSE படித்து, நிரலாக்கம் பழகி, திட்டங்கள் செய்யுங்கள்.', 'Finding hidden bugs and learning new tools.': 'மறைந்த பிழைகளை கண்டுபிடிப்பது, புதிய கருவிகள் கற்பது.',
+  'I check weather and the aircraft, then fly.': 'வானிலையும் விமானத்தையும் சோதித்து பறப்பேன்.', 'Take Physics and Maths, pass the medical and join flying school.': 'இயற்பியல், கணிதம் எடுத்து, மருத்துவ சோதனை தேறி, பறக்கும் பள்ளியில் சேருங்கள்.', 'Staying alert through long flights and bad weather.': 'நீண்ட பயணத்திலும் மோசமான வானிலையிலும் விழிப்பாக இருப்பது.',
+  'I meet clients, read case files and argue in court.': 'கட்சிக்காரர்களை சந்தித்து, கோப்புகளை படித்து, வாதிடுவேன்.', 'Clear a law entrance like CLAT and study LLB.': 'CLAT போன்ற நுழைவுத் தேர்வு எழுதி LLB படியுங்கள்.', 'Heavy reading and building a good practice.': 'நிறைய படிப்பதும் தொழிலை வளர்ப்பதும்.',
+  // VR: tasks
+  'Task': 'பணி', 'Day complete! Well done': 'ஒரு நாள் பணி முடிந்தது! அருமை',
+  'Check Patient 1 (blue blanket)': 'நோயாளி 1-ஐ பார்க்கவும் (நீலப் போர்வை)', 'Report to the Doctor': 'மருத்துவரிடம் சொல்லவும்', 'Get medicine from the cabinet': 'அலமாரியில் மருந்து எடுக்கவும்',
+  'Open the lesson on the blackboard': 'கரும்பலகை பாடத்தை பார்க்கவும்', 'Use the globe to explain': 'உலக உருண்டையை பயன்படுத்தவும்', 'Meet the Teacher for feedback': 'ஆசிரியரை சந்திக்கவும்',
+  'Plan the work on the whiteboard': 'வெள்ளைப்பலகையில் திட்டமிடவும்', 'Ask the Engineer': 'பொறியாளரிடம் கேட்கவும்', 'Deploy to the server rack': 'சர்வரில் வெளியிடவும்',
+  'Get clearance from the Control Tower': 'கட்டுப்பாட்டு கோபுர அனுமதி பெறவும்', 'Check the Aircraft': 'விமானத்தை சோதிக்கவும்', 'Meet the Pilot': 'விமானியை சந்திக்கவும்',
+  'Discuss the case with the Lawyer': 'வழக்கறிஞரிடம் பேசவும்', 'Hear the Witness': 'சாட்சியை கேட்கவும்', 'Present to the Judge': 'நீதிபதியிடம் சமர்ப்பிக்கவும்'
+};
+const t = s => (lang === 'ta' && TA[s]) || s;
+function setLang(value) {
+  lang = value;
+  try { localStorage.setItem('cv-lang', lang); } catch (e) {}
+}
+// progress saved by the VR world and shown on the website
+function getProgress() {
+  try { return JSON.parse(localStorage.getItem('cv-progress')) || {}; } catch (e) { return {}; }
+}
+function setProgress(id, changes) {
+  const all = getProgress();
+  all[id] = Object.assign(all[id] || {}, changes);
+  try { localStorage.setItem('cv-progress', JSON.stringify(all)); } catch (e) {}
+}
+</script>
+  <script>
+const $ = id => document.getElementById(id);
+const scene = $('scene');
+let current = new URLSearchParams(location.search).get('career');
+if (!CAREERS[current]) current = 'hospital';
+const panels = [];
+let world, timer;
+
+/* ---------- Sound (made in code, no audio files) ---------- */
+let audio, out, soundOn = true;
+function tone(freq, length = 0.3, volume = 0.15) {
+  if (!audio || !soundOn) return;
+  const osc = audio.createOscillator(), gain = audio.createGain();
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(volume, audio.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + length);
+  osc.connect(gain).connect(bus || out);
+  osc.start();
+  osc.stop(audio.currentTime + length);
+}
+function findVoice() {
+  if (!window.speechSynthesis) return null;
+  const voices = speechSynthesis.getVoices();
+  return voices.find(v => v.lang === `${lang}-IN`) || voices.find(v => v.lang.startsWith(lang)) || null;
+}
+function speak(words) {
+  if (!soundOn || !window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const voice = new SpeechSynthesisUtterance(t(words));
+  voice.lang = lang === 'ta' ? 'ta-IN' : 'en-IN';
+  const found = findVoice();
+  if (found) voice.voice = found;
+  speechSynthesis.speak(voice);
+}
+function voiceNote() {
+  $('voiceNote').textContent = lang === 'ta' && !findVoice()
+    ? 'தமிழ் குரல் இந்த உலாவியில் இல்லை. Microsoft Edge பயன்படுத்தவும்.' : '';
+}
+if (window.speechSynthesis) speechSynthesis.onvoiceschanged = voiceNote;
+
+/* ---------- Sounds of each workplace (made in code) ---------- */
+// hiss-like sound used for engines, crowd murmur, typing and knocks
+function noise(length, freq, volume, delay = 0) {
+  if (!audio || !soundOn) return;
+  const buffer = audio.createBuffer(1, Math.ceil(audio.sampleRate * length), audio.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  const source = audio.createBufferSource(), filter = audio.createBiquadFilter(), gain = audio.createGain();
+  source.buffer = buffer;
+  filter.type = 'lowpass';
+  filter.frequency.value = freq;
+  const at = audio.currentTime + delay;
+  gain.gain.setValueAtTime(0.001, at);
+  gain.gain.linearRampToValueAtTime(volume, at + length * 0.3);
+  gain.gain.exponentialRampToValueAtTime(0.001, at + length);
+  source.connect(filter).connect(gain).connect(bus || out);
+  source.start(at);
+}
+const later = (ms, fn) => setTimeout(fn, ms);
+let bus, clip, vr = false;
+// one synth note: wave shape, pitch slide, start delay
+function note(freq, len, vol, delay = 0, type = 'sine', to = freq) {
+  if (!audio || !soundOn) return;
+  const o = audio.createOscillator(), g = audio.createGain(), at = audio.currentTime + delay;
+  o.type = type;
+  o.frequency.setValueAtTime(freq, at);
+  o.frequency.linearRampToValueAtTime(to, at + len);
+  g.gain.setValueAtTime(0.001, at);
+  g.gain.linearRampToValueAtTime(vol, at + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.001, at + len);
+  o.connect(g).connect(bus || out);
+  o.start(at); o.stop(at + len);
+}
+// ambulance wail: pitch slides up and down
+function siren() {
+  for (let n = 0; n < 4; n++) {
+    note(650, 0.7, 0.09, n * 1.4, 'triangle', 1350);
+    note(1350, 0.7, 0.09, n * 1.4 + 0.7, 'triangle', 650);
+  }
+}
+// metal bell: many quick strikes with several overtones
+const bell = () => { for (let n = 0; n < 24; n++) [820, 1980, 3110].forEach((f, k) => note(f, 0.35, 0.06 / (k + 1), n * 0.07)); };
+const chime = () => [784, 659, 523].forEach((f, n) => [1, 2].forEach(m => note(f * m, 1.6, 0.1 / (m * m), n * 0.45)));
+const knock = () => [0, 0.4, 0.8].forEach(d => { note(190, 0.18, 0.7, d, 'sine', 80); noise(0.05, 2500, 0.5, d); });
+function ambience() {
+  clearInterval(timer);
+  if (bus) bus.disconnect();
+  bus = audio.createGain();
+  bus.connect(out);
+  if (clip) clip.pause();
+  clip = new Audio(`sounds/${current}.mp3`);   // used only if you add this file
+  clip.loop = true;
+  clip.volume = Math.min(1, $('vol').value);
+  if (soundOn) clip.play().catch(() => {});
+  let i = 0;
+  const loops = {
+    hospital: () => { if (i % 14 === 0) siren(); if (i > 5) note(940, 0.12, 0.05); },
+    school: () => { if (i % 20 === 0) bell(); else noise(1.2, 700, 0.04); },
+    software: () => { for (let k = 0; k < 7; k++) noise(0.025, 3500, 0.15, Math.random()); if (i % 12 === 6) chime(); },
+    airport: () => { if (i % 10 === 0) { noise(8, 500, 0.35); note(90, 8, 0.12, 0, 'sawtooth', 220); } if (i % 10 === 5) chime(); },
+    court: () => { noise(1.2, 300, 0.03); if (i % 10 === 0) knock(); }
+  };
+  const play = () => { loops[current](); i++; };
+  play();
+  timer = setInterval(play, 1000);
+}
+
+/* ---------- Small helpers ---------- */
+function add(parent, tag, attrs = {}) {
+  const el = document.createElement(tag);
+  for (const key in attrs) el.setAttribute(key, attrs[key]);
+  parent.appendChild(el);
+  return el;
+}
+const group = (p, position, turn = 0) => add(p, 'a-entity', { position, rotation: `0 ${turn} 0` });
+function box(p, position, w, h, d, color) { return add(p, 'a-box', { position, width: w, height: h, depth: d, color }); }
+function cyl(p, position, radius, height, color) { return add(p, 'a-cylinder', { position, radius, height, color }); }
+function ball(p, position, radius, color) { return add(p, 'a-sphere', { position, radius, color }); }
+
+// flat board with text drawn on a canvas
+function board(parent, w, h, position, draw) {
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(w * 300);
+  canvas.height = Math.round(h * 300);
+  const ctx = canvas.getContext('2d');
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const el = add(parent, 'a-entity', { geometry: `primitive: plane; width: ${w}; height: ${h}`, position });
+  el.addEventListener('loaded', () => { el.getObject3D('mesh').material = new THREE.MeshBasicMaterial({ map }); });
+  el.redraw = () => { draw(ctx, canvas.width, canvas.height); map.needsUpdate = true; };
+  panels.push(el);
+  el.redraw();
+  return el;
+}
+// centred text that wraps onto new lines
+function text(ctx, value, x, y, size, color, max = 9999) {
+  ctx.font = `bold ${size}px Arial`;
+  ctx.fillStyle = color;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  let line = '';
+  t(value).split(' ').forEach(word => {
+    if (line && ctx.measureText(line + ' ' + word).width > max) {
+      ctx.fillText(line, x, y); y += size * 1.3; line = word;
+    } else line = line ? line + ' ' + word : word;
+  });
+  ctx.fillText(line, x, y);
+}
+function fill(ctx, color, w, h) { ctx.fillStyle = color; ctx.fillRect(0, 0, w, h); }
+function sign(p, w, h, position, value, bg, size = 60) {
+  return board(p, w, h, position, (ctx, cw, ch) => { fill(ctx, bg, cw, ch); text(ctx, value, cw / 2, ch / 2, size, '#fff', cw - 30); });
+}
+
+// make something clickable and put a yellow dot above it
+let message = '';
+function clickable(el, dot, words) {
+  el.setAttribute('class', 'btn');
+  const mark = ball(el, `0 ${dot} 0`, 0.1, '#fde047');
+  mark.setAttribute('material', 'shader: flat; color: #fde047');
+  mark.setAttribute('animation', 'property: scale; to: 1.6 1.6 1.6; dir: alternate; loop: true; dur: 600');
+  el.addEventListener('click', () => {
+    message = words; tone(660); speak(words);
+    if (words.startsWith('Ambulance')) siren();
+    doTask(words);
+    if (CHAT[current].who === words) openChat();
+    refresh();
+  });
+  return el;
+}
+function refresh() {
+  panels.forEach(p => p.redraw());
+  const task = TASKS[current] && TASKS[current][step];
+  if (!game) $('hud').textContent = `${task ? `${t('Task')} ${step + 1}/3: ${t(task[0])}` : t('Day complete! Well done')} | ${t(message)}`;
+}
+
+/* ---------- Talk to the main person of each place ---------- */
+const QUESTIONS = ['What do you do daily?', 'How can I become one?', 'What is difficult?'];
+const CHAT = {
+  hospital: { who: 'I am the doctor. I examine patients, find the illness and plan treatment.',
+    answers: ['I visit wards, check reports and treat patients.', 'Take Biology, clear NEET and study MBBS.', 'Long hours and quick decisions in emergencies.'] },
+  school: { who: 'I am the teacher. I plan lessons, teach, and help students who have doubts.',
+    answers: ['I take classes, correct work and guide students.', 'Finish a degree, then B.Ed and an eligibility test.', 'Keeping every student interested.'] },
+  software: { who: 'I am a software engineer. I solve problems by writing and testing code with my team.',
+    answers: ['I write code, fix bugs and discuss with my team.', 'Study CSE, practise coding and build projects.', 'Finding hidden bugs and learning new tools.'] },
+  airport: { who: 'I am the pilot. I fly the aircraft and keep every passenger safe.',
+    answers: ['I check weather and the aircraft, then fly.', 'Take Physics and Maths, pass the medical and join flying school.', 'Staying alert through long flights and bad weather.'] },
+  court: { who: 'I am a lawyer. I study the case, collect evidence and argue for my client.',
+    answers: ['I meet clients, read case files and argue in court.', 'Clear a law entrance like CLAT and study LLB.', 'Heavy reading and building a good practice.'] }
+};
+let chat, chatStart = 0;
+function closeChat() {
+  if (!chat) return;
+  chat.remove(); chat = null;
+  panels.length = chatStart;          // chat boards were added last
+}
+// the question board appears in front of wherever the student is looking
+function openChat() {
+  closeChat();
+  const rig = $('rig').object3D.position, cam = $('camera').object3D;
+  const yaw = cam.rotation.y || 0;
+  const x = (rig.x || 0) + (cam.position.x || 0) - Math.sin(yaw) * 2;
+  const z = (rig.z || 0) + (cam.position.z || 0) - Math.cos(yaw) * 2;
+  chat = group(world, `${x} 0 ${z}`, yaw * 180 / Math.PI);
+  chatStart = panels.length;
+  let answer = 'Ask me a question';
+  board(chat, 1.8, 0.6, '0 1.95 0', (ctx, w, h) => { fill(ctx, '#ffffff', w, h); text(ctx, answer, w / 2, 45, 30, '#111827', w - 40); });
+  const option = (label, y, color, action) => {
+    const b = sign(chat, 1.5, 0.2, `0 ${y} 0`, label, color, 30);
+    b.setAttribute('class', 'btn');
+    b.addEventListener('click', () => setTimeout(action));
+  };
+  QUESTIONS.forEach((q, i) => option(q, 1.5 - i * 0.23, '#4f46e5', () => {
+    answer = CHAT[current].answers[i]; speak(answer); tone(520); refresh();
+  }));
+  option('Close', 0.8, '#ef4444', closeChat);
+}
+
+/* ---------- A day in the life: 3 steps per place ---------- */
+// each step is [what to do, how the clicked thing's description starts]
+const TASKS = {
+  hospital: [['Check Patient 1 (blue blanket)', 'Patient 1'], ['Report to the Doctor', 'I am the doctor'], ['Get medicine from the cabinet', 'Medicine cabinet']],
+  school: [['Open the lesson on the blackboard', 'Blackboard'], ['Use the globe to explain', 'Globe'], ['Meet the Teacher for feedback', 'I am the teacher']],
+  software: [['Plan the work on the whiteboard', 'Whiteboard'], ['Ask the Engineer', 'I am a software engineer'], ['Deploy to the server rack', 'Server rack']],
+  airport: [['Get clearance from the Control Tower', 'Control tower'], ['Check the Aircraft', 'Aircraft'], ['Meet the Pilot', 'I am the pilot']],
+  court: [['Discuss the case with the Lawyer', 'I am a lawyer'], ['Hear the Witness', 'I am a witness'], ['Present to the Judge', 'I am the judge']]
+};
+let step = 0;
+function doTask(words) {
+  const task = TASKS[current][step];
+  if (!task || !words.startsWith(task[1])) return;
+  step++;
+  [523, 784].forEach((f, i) => setTimeout(() => tone(f), 200 + i * 150));
+  if (step === TASKS[current].length) setProgress(current, { task: true });
+}
+
+/* ---------- People ---------- */
+function person(p, position, turn, shirt, words, opts = {}) {
+  const g = group(p, position, turn);
+  const y = opts.sit ? -0.35 : 0;
+  [-0.11, 0.11].forEach(x => {
+    if (opts.sit) box(g, `${x} 0.52 0.15`, 0.16, 0.16, 0.45, '#1f2937');
+    else cyl(g, `${x} 0.4 0`, 0.08, 0.8, '#1f2937');
+  });
+  cyl(g, `0 ${1.1 + y} 0`, 0.22, 0.65, shirt);
+  [-0.3, 0.3].forEach(x => {
+    cyl(g, `${x} ${1.1 + y} 0`, 0.06, 0.6, shirt);
+    ball(g, `${x} ${0.77 + y} 0`, 0.065, '#f2c29b');
+  });
+  ball(g, `0 ${1.62 + y} 0`, 0.18, '#f2c29b');
+  ball(g, `0 ${1.68 + y} -0.04`, 0.19, opts.hair || '#2b1a10');
+  [-0.06, 0.06].forEach(x => ball(g, `${x} ${1.63 + y} 0.17`, 0.022, '#111827'));
+  if (opts.doctor) add(g, 'a-torus', { position: `0 ${1.28 + y} 0.2`, radius: 0.1, 'radius-tubular': 0.015, color: '#111827' });
+  if (opts.nurse) {
+    box(g, `0 ${1.86 + y} 0`, 0.24, 0.09, 0.16, '#fff');
+    box(g, `0 ${1.86 + y} 0.085`, 0.07, 0.02, 0.01, '#ef4444');
+  }
+  if (words) clickable(g, 2.12 + y, words);
+  if (opts.name) sign(g, 0.8, 0.2, `0 ${1.96 + y} 0`, opts.name, '#111827', 34);
+  return g;
+}
+
+/* ---------- Furniture ---------- */
+function textured(el, color, wood, rx, ry) {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const x = c.getContext('2d'); x.fillStyle = color; x.fillRect(0, 0, 256, 256);
+  for (let n = 0; n < 2500; n++) { x.fillStyle = `rgba(${n % 2 ? '255,255,255' : '0,0,0'},0.07)`; x.fillRect(Math.random() * 256, Math.random() * 256, wood ? 30 : 3, 2); }
+  x.strokeStyle = 'rgba(0,0,0,0.2)';
+  for (let n = 0; n < 256; n += wood ? 32 : 128) { x.strokeRect(0, n, 256, wood ? 32 : 128); if (!wood) x.strokeRect(n, 0, 128, 256); }
+  const map = new THREE.CanvasTexture(c);
+  map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.repeat.set(rx, ry);
+  el.addEventListener('loaded', () => { const m = el.getObject3D('mesh').material; m.map = map; m.color.set('#fff'); m.needsUpdate = true; });
+}
+let walls = [];
+function room(p, floor, wall) {
+  textured(box(p, '0 -0.05 0', 16, 0.1, 16, floor), floor, current === 'school' || current === 'court', 6, 6);
+  for (let x = -7; x <= 7; x += 2) box(p, `${x} 0.002 0`, 0.03, 0.01, 16, '#94a3b8');
+  walls = [box(p, '0 2 -8', 16, 4, 0.2, wall), box(p, '-8 2 0', 0.2, 4, 16, wall), box(p, '8 2 0', 0.2, 4, 16, wall)];
+  [-5.5, 5.5].forEach(x => {                        // windows
+    box(p, `${x} 2.3 -7.88`, 2.2, 1.4, 0.05, '#bae6fd');
+    box(p, `${x} 2.3 -7.84`, 0.08, 1.4, 0.02, '#fff');
+  });
+}
+function desk(p, position, turn = 0) {
+  const g = group(p, position, turn);
+  box(g, '0 0.75 0', 1.4, 0.08, 0.7, '#a16207');
+  [-0.6, 0.6].forEach(x => box(g, `${x} 0.37 0`, 0.08, 0.74, 0.6, '#713f12'));
+  return g;
+}
+
+/* ---------- Real-world details ---------- */
+function chair(p, x, z, turn, color) {
+  const g = group(p, `${x} 0 ${z}`, turn);
+  box(g, '0 0.45 0', 0.55, 0.07, 0.5, color);
+  box(g, '0 0.78 -0.24', 0.55, 0.6, 0.06, color);
+  [-0.22, 0.22].forEach(a => box(g, `${a} 0.22 0`, 0.05, 0.44, 0.45, '#64748b'));
+}
+function plant(p, x, z) {
+  cyl(p, `${x} 0.25 ${z}`, 0.2, 0.5, '#b45309');
+  [[0, 0.75, 0.3], [0.12, 1.02, 0.2], [-0.13, 0.98, 0.2]].forEach(([a, y, r]) => ball(p, `${x + a} ${y} ${z}`, r, '#15803d'));
+}
+function clock(p, position) {
+  const g = group(p, position);
+  add(g, 'a-circle', { radius: 0.34, color: '#111827' });
+  add(g, 'a-circle', { position: '0 0 0.01', radius: 0.3, color: '#fff' });
+  box(g, '0 0.09 0.02', 0.025, 0.2, 0.01, '#111827');
+  box(g, '0.07 0 0.02', 0.16, 0.03, 0.01, '#111827');
+}
+function lights(p) {
+  [-4, 0, 4].forEach(x => [-5, -1, 3].forEach(z =>
+    add(p, 'a-box', { position: `${x} 4 ${z}`, width: 1.6, height: 0.05, depth: 0.5, material: 'shader: flat; color: #fefce8' })));
+}
+function shelf(p, position, turn, colors) {
+  const g = group(p, position, turn);
+  box(g, '0 1.1 -0.2', 1.8, 2.2, 0.06, '#713f12');
+  [0.3, 0.9, 1.5].forEach(y => {
+    box(g, `0 ${y} 0`, 1.8, 0.06, 0.4, '#92400e');
+    for (let i = 0; i < 9; i++) box(g, `${-0.72 + i * 0.18} ${y + 0.23} 0`, 0.13, 0.4, 0.28, colors[i % colors.length]);
+  });
+  return g;
+}
+function ambulance(p, position, turn) {
+  const g = group(p, position, turn);
+  box(g, '-0.4 1.15 0', 2.6, 1.6, 1.5, '#f8fafc');
+  box(g, '1.35 0.85 0', 0.9, 1, 1.5, '#f8fafc');
+  box(g, '1.6 1.1 0', 0.45, 0.4, 1.52, '#0369a1');
+  box(g, '-0.4 0.85 0', 2.62, 0.18, 1.52, '#ef4444');
+  [[-1.2, 0.8], [1.2, 0.8], [-1.2, -0.8], [1.2, -0.8]].forEach(([x, z]) =>
+    add(g, 'a-cylinder', { position: `${x} 0.35 ${z}`, radius: 0.35, height: 0.2, rotation: '90 0 0', color: '#111827' }));
+  [['-0.7', '#ef4444'], ['-0.2', '#2563eb']].forEach(([x, color], n) => {
+    const lamp = box(g, `${x} 2.05 0`, 0.35, 0.18, 0.5, color);
+    lamp.setAttribute('material', `shader: flat; color: ${color}`);
+    lamp.setAttribute('animation', `property: scale; from: 1 1 1; to: 0.4 0.4 0.4; dir: alternate; loop: true; dur: ${250 + n * 90}`);
+  });
+  sign(g, 1.8, 0.35, '-0.4 1.4 -0.77', 'AMBULANCE 108', '#ef4444', 60).setAttribute('rotation', '0 180 0');
+  return g;
+}
+
+/* ---------- The five workplaces ---------- */
+const PLACES = {
+  hospital(p) {
+    room(p, '#e2e8f0', '#dbeafe');
+    sign(p, 1, 1, '0 3 -7.85', '+', '#ef4444', 260);
+    lights(p);
+    clock(p, '2 3.2 -7.85');
+    sign(p, 2, 0.45, '-3.4 3.45 -7.85', 'WARD', '#0369a1');
+    [-2, 2].forEach(x => {                                   // curtains between beds
+      box(p, `${x} 2.25 -5`, 0.05, 0.05, 2.6, '#64748b');
+      for (let n = 0; n < 5; n++) box(p, `${x} 1.45 ${-6.2 + n * 0.3}`, 0.08, 1.55, 0.27, n % 2 ? '#5eead4' : '#99f6e4');
+    });
+    // operation theatre
+    const ot = group(p, '6.6 0 -5');
+    box(ot, '0 0.85 0', 0.8, 0.14, 2, '#0f766e');
+    cyl(ot, '0 0.4 0', 0.15, 0.8, '#94a3b8');
+    cyl(ot, '0 3.4 0', 0.04, 1.2, '#94a3b8');
+    add(ot, 'a-cylinder', { position: '0 2.75 0', radius: 0.55, height: 0.14, material: 'shader: flat; color: #fef9c3' });
+    box(ot, '0.85 1.3 -0.6', 0.5, 0.4, 0.1, '#052e16');
+    cyl(ot, '0.85 0.55 -0.6', 0.04, 1.1, '#94a3b8');
+    sign(ot, 2.3, 0.4, '0 2.3 -1.6', 'OPERATION THEATRE', '#b91c1c', 48);
+    clickable(ot, 1.75, 'Operation theatre. Surgeons operate here in a very clean room.');
+    // pharmacy
+    const med = group(p, '-6.4 0 -6.6');
+    shelf(med, '0 0 -0.7', 0, ['#f8fafc', '#60a5fa', '#f87171', '#4ade80']);
+    box(med, '0 0.5 0.3', 2.2, 1, 0.5, '#0d9488');
+    sign(med, 2, 0.4, '0 2.6 -0.6', 'PHARMACY', '#15803d');
+    clickable(med, 1.5, 'Pharmacy. Patients collect medicines here.');
+    // waiting area, wheelchair, plants
+    [2, 2.8, 3.6, 4.4].forEach(z => chair(p, -7.4, z, 90, '#2563eb'));
+    person(p, '-7.35 0 2.8', 90, '#a3e635', '', { sit: true });
+    const wheel = group(p, '2.9 0 -1');
+    chair(wheel, 0, 0, 0, '#111827');
+    [-0.32, 0.32].forEach(x => add(wheel, 'a-torus', { position: `${x} 0.33 0`, rotation: '0 90 0', radius: 0.3, 'radius-tubular': 0.035, color: '#334155' }));
+    clickable(wheel, 1.35, 'Wheelchair. It helps patients who cannot walk.');
+    plant(p, -7.4, 6); plant(p, 7.4, 6); plant(p, 7.4, -1.6);
+    sign(p, 1.8, 0.4, '7.85 2.6 3.8', 'RECEPTION', '#0369a1').setAttribute('rotation', '0 -90 0');
+    // emergency entrance behind the student, with the ambulance outside
+    [-2.2, 2.2].forEach(x => box(p, `${x} 1.6 8`, 0.25, 3.2, 0.25, '#64748b'));
+    box(p, '0 3.25 8', 4.65, 0.25, 0.25, '#64748b');
+    sign(p, 3, 0.5, '0 3.7 8', 'EMERGENCY', '#dc2626').setAttribute('rotation', '0 180 0');
+    box(p, '0 -0.06 12', 16, 0.1, 8, '#475569');
+    clickable(ambulance(p, '-3.4 0 10.5', 0), 2.6, 'Ambulance. It brings emergency patients to the hospital quickly.');
+    [-4, 0, 4].forEach((x, i) => {
+      const bed = group(p, `${x} 0 -4.5`);
+      box(bed, '0 0.5 0', 1.2, 0.2, 2.2, '#f8fafc');
+      box(bed, '0 0.75 -1.1', 1.2, 0.8, 0.08, '#64748b');
+      [-0.5, 0.5].forEach(a => [-1, 1].forEach(b => cyl(bed, `${a} 0.2 ${b}`, 0.04, 0.4, '#64748b')));
+      box(bed, '0 0.67 -0.75', 0.7, 0.14, 0.4, '#fff');
+      const patient = group(bed, '0 0 0');
+      ball(patient, '0 0.88 -0.72', 0.18, '#f2c29b');
+      ball(patient, '0 0.91 -0.8', 0.18, '#2b1a10');
+      box(patient, '0 0.75 0.25', 0.9, 0.28, 1.5, ['#7dd3fc', '#86efac', '#fda4af'][i]);
+      clickable(patient, 1.35, ['Patient 1 has fever. The nurse checks temperature every few hours.',
+        'Patient 2 has a fractured leg. The doctor checks the X-ray.',
+        'Patient 3 is recovering after surgery and needs rest.'][i]);
+      cyl(bed, '0.85 0.9 -0.7', 0.025, 1.8, '#94a3b8');          // drip stand
+      box(bed, '0.85 1.65 -0.7', 0.18, 0.3, 0.06, '#a5f3fc');
+    });
+    const ecg = group(p, '1.35 0 -6.2');
+    cyl(ecg, '0 0.6 0', 0.05, 1.2, '#64748b');
+    box(ecg, '0 1.45 0', 0.9, 0.55, 0.12, '#052e16');
+    [-0.3, -0.18, -0.08, 0, 0.1, 0.25].forEach((x, i) => box(ecg, `${x} ${1.45 + [0, 0, 0.14, -0.12, 0, 0][i]} 0.07`, 0.1, 0.03, 0.01, '#4ade80'));
+    clickable(ecg, 1.95, 'Heart monitor shows the heartbeat of the patient.');
+    const cabinet = group(p, '-7.4 0 -2', 90);
+    box(cabinet, '0 1 0', 1.6, 2, 0.5, '#fff');
+    for (let i = 0; i < 9; i++) cyl(cabinet, `${-0.5 + (i % 3) * 0.5} ${0.6 + Math.floor(i / 3) * 0.5} 0.3`, 0.09, 0.22, ['#ef4444', '#3b82f6', '#22c55e'][i % 3]);
+    clickable(cabinet, 2.3, 'Medicine cabinet. Every medicine is given only as prescribed.');
+    person(p, '-2.8 0 -2.5', 20, '#f8fafc', 'I am the doctor. I examine patients, find the illness and plan treatment.', { doctor: true, name: 'Doctor' });
+    person(p, '2.2 0 -2.8', -20, '#f472b6', 'I am the nurse. I give medicines, check vitals and care for patients.', { nurse: true, name: 'Nurse' });
+    const desk1 = desk(p, '5.8 0 3.8', -90);
+    box(desk1, '0 1.02 0', 0.5, 0.35, 0.05, '#0f172a');
+    person(p, '6.6 0 3.8', -90, '#60a5fa', 'Welcome to reception. Patients register here before meeting the doctor.', { name: 'Reception' });
+  },
+
+  school(p) {
+    room(p, '#d6b88a', '#fef3c7');
+    const bb = group(p, '0 0 -7.8');
+    box(bb, '0 2.1 0', 5, 2, 0.1, '#14532d');
+    board(bb, 4.6, 1.6, '0 2.1 0.07', (ctx, w, h) => {
+      fill(ctx, '#14532d', w, h);
+      text(ctx, "Today's lesson: Water Cycle", w / 2, 110, 70, '#fff');
+      text(ctx, 'Evaporation > Condensation > Rain', w / 2, 270, 56, '#fde047');
+    });
+    clickable(bb, 3.35, 'Blackboard. The teacher explains ideas step by step with drawings.');
+    person(p, '-2.8 0 -5.5', 25, '#f59e0b', 'I am the teacher. I plan lessons, teach, and help students who have doubts.', { name: 'Teacher' });
+    [-2.4, 0, 2.4].forEach(x => [-2.8, -0.6].forEach((z, row) => {
+      const d = desk(p, `${x} 0 ${z}`);
+      box(d, '0.2 0.82 0', 0.35, 0.05, 0.25, '#ef4444');
+      person(p, `${x} 0 ${z + 0.6}`, 180, ['#3b82f6', '#22c55e'][row], x === 0 && row ? 'I am a student. I like classes with examples and activities.' : '', { sit: true });
+    }));
+    lights(p);
+    clock(p, '3.6 3.3 -7.85');
+    shelf(p, '-7.6 0 -4', 90, ['#ef4444', '#3b82f6', '#f59e0b', '#22c55e']);
+    sign(p, 1.6, 0.35, '-7.85 2.55 -4', 'LIBRARY', '#92400e').setAttribute('rotation', '0 90 0');
+    ['#60a5fa', '#f472b6', '#4ade80', '#fbbf24'].forEach((c, n) => box(p, `7.85 2.2 ${-4 + n * 1.4}`, 0.04, 0.9, 1, c));
+    plant(p, 7.3, -7.2); plant(p, -7.3, -7.2);
+    const globe = group(p, '4.8 0 -5.5');
+    cyl(globe, '0 0.5 0', 0.3, 1, '#713f12');
+    ball(globe, '0 1.4 0', 0.4, '#2563eb');
+    ball(globe, '0.15 1.5 0.3', 0.14, '#22c55e');
+    clickable(globe, 2.05, 'Globe. Teachers use models to make lessons easy to understand.');
+  },
+
+  software(p) {
+    room(p, '#475569', '#ede9fe');
+    sign(p, 3.4, 0.8, '0 3.2 -7.85', '< CodeLab />', '#6d28d9', 110);
+    [[-3.5, -3.5], [0, -4.5], [3.5, -3.5]].forEach(([x, z], i) => {
+      const d = desk(p, `${x} 0 ${z}`);
+      box(d, '0 1.15 -0.15', 0.85, 0.55, 0.05, '#020617');
+      for (let n = 0; n < 5; n++) box(d, `${-0.15 + (n % 2) * 0.1} ${1.32 - n * 0.08} -0.11`, 0.4, 0.025, 0.01, ['#a78bfa', '#4ade80', '#fbbf24'][i]);
+      box(d, '0 0.81 0.15', 0.55, 0.03, 0.2, '#cbd5e1');
+      person(p, `${x} 0 ${z + 0.65}`, 180, ['#7c3aed', '#0d9488', '#be123c'][i], '', { sit: true });
+      clickable(d, 1.75, ['Frontend developer builds the screens users see.', 'Backend developer builds servers and databases.',
+        'Tester finds bugs before users do.'][i]);
+    });
+    lights(p);
+    clock(p, '-3 3.2 -7.85');
+    box(p, '-6 0.7 2.8', 1.6, 0.1, 2.6, '#a16207');
+    cyl(p, '-6 0.35 2.8', 0.2, 0.7, '#475569');
+    [2, 2.8, 3.6].forEach(z => { chair(p, -7.2, z, 90, '#334155'); chair(p, -4.8, z, -90, '#334155'); });
+    sign(p, 2, 0.4, '-7.85 2.6 2.8', 'MEETING ROOM', '#4c1d95', 48).setAttribute('rotation', '0 90 0');
+    box(p, '6.8 0.4 2.5', 1, 0.5, 2.6, '#7c3aed');
+    box(p, '7.3 0.85 2.5', 0.25, 0.8, 2.6, '#6d28d9');
+    box(p, '7.3 0.55 -1.5', 0.8, 1.1, 0.9, '#1f2937');
+    cyl(p, '7 1.25 -1.5', 0.1, 0.22, '#f8fafc');
+    plant(p, -7.3, -1.5); plant(p, 7.3, 5); plant(p, 2.6, -7.3);
+    const rack = group(p, '-6.5 0 -6');
+    box(rack, '0 1.2 0', 1, 2.4, 0.7, '#0f172a');
+    for (let i = 0; i < 9; i++) ball(rack, `-0.3 ${0.3 + i * 0.23} 0.37`, 0.04, '#4ade80');
+    clickable(rack, 2.75, 'Server rack. Apps and data run on servers like this.');
+    const wb = group(p, '5.5 0 -5.5', -30);
+    board(wb, 2, 1.3, '0 1.7 0', (ctx, w, h) => {
+      fill(ctx, '#f8fafc', w, h);
+      text(ctx, 'Plan > Code > Test > Deploy', w / 2, h / 2, 54, '#1e293b', w - 40);
+    });
+    clickable(wb, 2.6, 'Whiteboard. The team plans the work before writing code.');
+    person(p, '2 0 -1.8', -25, '#2563eb', 'I am a software engineer. I solve problems by writing and testing code with my team.', { name: 'Engineer' });
+  },
+
+  airport(p) {
+    box(p, '0 -0.05 0', 40, 0.1, 40, '#64748b');
+    for (let z = -18; z < 8; z += 2.5) box(p, `0 0.01 ${z}`, 0.2, 0.01, 1.2, '#fff');
+    const plane = group(p, '1 0 -9');
+    add(plane, 'a-cylinder', { position: '0 2 0', radius: 0.9, height: 7, rotation: '0 0 90', color: '#f8fafc' });
+    ball(plane, '3.5 2 0', 0.9, '#f8fafc');
+    add(plane, 'a-cone', { position: '-4.3 2 0', 'radius-bottom': 0.9, 'radius-top': 0.15, height: 1.6, rotation: '0 0 90', color: '#f8fafc' });
+    box(plane, '0 1.8 0', 1.6, 0.12, 8, '#cbd5e1');
+    box(plane, '-4.4 3.1 0', 0.9, 1.8, 0.1, '#10b981');
+    for (let x = -2.4; x <= 2.4; x += 0.6) ball(plane, `${x} 2.25 0.84`, 0.13, '#0369a1');
+    box(plane, '3.7 2.35 0.65', 0.6, 0.35, 0.3, '#0f172a');
+    [-1, 2].forEach(x => { cyl(plane, `${x} 0.75 0`, 0.08, 1, '#334155'); ball(plane, `${x} 0.3 0`, 0.3, '#111827'); });
+    clickable(plane, 4.4, 'Aircraft. The pilot checks engines, fuel and weather before every flight.');
+    box(p, '0 2.5 -18', 26, 5, 1, '#e2e8f0');
+    for (let x = -11; x <= 11; x += 2.2) box(p, `${x} 2.3 -17.45`, 1.8, 2.6, 0.05, '#38bdf8');
+    sign(p, 7, 1, '0 5.7 -17.4', 'TERMINAL 1', '#1e3a8a', 180);
+    sign(p, 4.2, 0.7, '7 2.8 -5', 'DEPARTURES: Chennai, Delhi, Mumbai', '#111827', 52).setAttribute('rotation', '0 -30 0');
+    [-1.6, 1.6].forEach(x => cyl(p, `${7 + x} 1.25 ${-5 + x * 0.55}`, 0.06, 2.5, '#475569'));
+    for (let n = 0; n < 6; n++) box(p, `-1.6 ${0.15 + n * 0.25} ${-6.6 - n * 0.35}`, 1, 0.1, 0.4, '#f59e0b');
+    [-3.5, -2, 2.5, 4].forEach(x => add(p, 'a-cone', { position: `${x} 0.25 -5.5`, 'radius-bottom': 0.2, 'radius-top': 0.03, height: 0.5, color: '#f97316' }));
+    cyl(p, '10 1.5 -10', 0.05, 3, '#94a3b8');
+    add(p, 'a-cone', { position: '10.5 3 -10', 'radius-bottom': 0.3, 'radius-top': 0.08, height: 1, rotation: '0 0 -90', color: '#f97316' });
+    const tower = group(p, '-9 0 -9');
+    cyl(tower, '0 3 0', 0.8, 6, '#e2e8f0');
+    cyl(tower, '0 6.5 0', 1.5, 1, '#0ea5e9');
+    cyl(tower, '0 7.2 0', 1.7, 0.3, '#334155');
+    clickable(tower, 7.9, 'Control tower. Air traffic controllers guide take off and landing.');
+    const bags = group(p, '0.2 0 -4');
+    ['#ef4444', '#3b82f6', '#f59e0b'].forEach((c, i) => box(bags, `${i * 0.55} 0.35 0`, 0.45, 0.7, 0.3, c));
+    clickable(bags, 1.1, 'Luggage. Ground staff load bags safely into the aircraft.');
+    person(p, '-2 0 -2.5', 15, '#1e3a8a', 'I am the pilot. I fly the aircraft and keep every passenger safe.', { name: 'Pilot' });
+    person(p, '2 0 -2.8', -15, '#be123c', 'I am cabin crew. I help passengers and handle emergencies.', { name: 'Cabin crew' });
+  },
+
+  court(p) {
+    room(p, '#7c5a3c', '#fde8d7');
+    box(p, '0 0.7 -6', 4, 1.4, 1, '#7c2d12');
+    lights(p);
+    clock(p, '3 3.3 -7.85');
+    sign(p, 3.2, 0.6, '0 3.35 -7.85', 'SATYAMEVA JAYATE', '#7c2d12', 80);
+    [-2.6, 2.6].forEach(x => cyl(p, `${x} 2 -7.6`, 0.25, 4, '#fef3c7'));
+    [-4, -1.5].forEach(z => shelf(p, `-7.6 0 ${z}`, 90, ['#7f1d1d', '#14532d', '#1e3a8a']));
+    for (let x = -6.5; x <= 6.5; x += 0.5) if (Math.abs(x) > 1) box(p, `${x} 0.45 -1.7`, 0.08, 0.9, 0.08, '#713f12');
+    [-3.8, 3.8].forEach(x => box(p, `${x} 0.93 -1.7`, 5.5, 0.08, 0.15, '#92400e'));
+    person(p, '4.6 0 1', 180, '#0ea5e9', '', { sit: true });
+    person(p, '-3.5 0 1', 180, '#a855f7', '', { sit: true });
+    person(p, '0 0.65 -6.7', 0, '#111827', 'I am the judge. I listen to both sides and give the judgement based on law.', { name: 'Judge', hair: '#9ca3af' });
+    const gavel = group(p, '1.2 1.45 -5.8');
+    cyl(gavel, '0 0.08 0', 0.09, 0.28, '#451a03').setAttribute('rotation', '0 0 90');
+    box(gavel, '0 0.02 0.18', 0.05, 0.05, 0.3, '#a16207');
+    clickable(gavel, 0.45, 'Gavel. The judge uses it to keep order in court.');
+    const scale = group(p, '-4.5 0 -6');
+    cyl(scale, '0 1 0', 0.08, 2, '#d4af37');
+    box(scale, '0 2 0', 1.4, 0.07, 0.07, '#d4af37');
+    [-0.65, 0.65].forEach(x => { cyl(scale, `${x} 1.75 0`, 0.015, 0.5, '#d4af37'); cyl(scale, `${x} 1.5 0`, 0.28, 0.05, '#d4af37'); });
+    clickable(scale, 2.4, 'Scales of justice. Everyone is equal before the law.');
+    const stand = group(p, '4 0 -5');
+    box(stand, '0 0.55 0', 1, 1.1, 0.7, '#92400e');
+    person(p, '4 0 -5.5', 0, '#16a34a', 'I am a witness. I tell the court what I saw.', { name: 'Witness' });
+    person(p, '-2 0 -3', 30, '#1f2937', 'I am a lawyer. I study the case, collect evidence and argue for my client.', { name: 'Lawyer' });
+    [-3.5, 3.5].forEach(x => [-0.5, 1].forEach(z => {
+      box(p, `${x} 0.45 ${z}`, 3, 0.1, 0.5, '#92400e');
+      box(p, `${x} 0.8 ${z + 0.25}`, 3, 0.6, 0.08, '#92400e');
+    }));
+  }
+};
+
+/* ---------- Information board and quiz ---------- */
+function quizStation(p, c) {
+  const g = group(p, '-3.9 0 0', 55);
+  let n = 0, score = 0, note = 'Pick an answer';
+  board(g, 2.8, 1.2, '0 2.55 0', (ctx, w, h) => {
+    fill(ctx, '#1e1b4b', w, h);
+    if (n < c.quiz.length) {
+      text(ctx, `${t('Quiz')} ${n + 1}/${c.quiz.length}   ${t('Score')} ${score}`, w / 2, 45, 38, '#fde047');
+      text(ctx, c.quiz[n][0], w / 2, 140, 44, '#fff', w - 50);
+    } else {
+      text(ctx, `${t('Finished!')} ${t('Score')} ${score}/${c.quiz.length}`, w / 2, 140, 56, '#4ade80');
+    }
+    text(ctx, note, w / 2, 315, 34, '#94a3b8');
+  });
+  [0, 1, 2].forEach(k => {
+    const b = board(g, 2, 0.34, `0 ${1.7 - k * 0.4} 0`, (ctx, w, h) => {
+      fill(ctx, '#4f46e5', w, h);
+      text(ctx, n < c.quiz.length ? c.quiz[n][1][k] : ['Play again', 'Great work', c.title][k], w / 2, h / 2, 38, '#fff');
+    });
+    b.setAttribute('class', 'btn');
+    b.addEventListener('click', () => {
+      if (n >= c.quiz.length) { if (k === 0) { n = 0; score = 0; note = 'Pick an answer'; } }
+      else {
+        const right = c.quiz[n][2];
+        if (k === right) { score++; note = 'Correct!'; [523, 659, 784].forEach((f, i) => setTimeout(() => tone(f), i * 120)); }
+        else { note = `${t('Answer')}: ${t(c.quiz[n][1][right])}`; tone(150, 0.5, 0.3); }
+        n++;
+        if (n === c.quiz.length) {
+          speak(`${t('Quiz finished. Your score is')} ${score}`);
+          setProgress(current, { score: Math.max(score, (getProgress()[current] || {}).score || 0) });
+        }
+      }
+      refresh();
+    });
+  });
+}
+
+/* ---------- Switch places ---------- */
+function go(id) {
+  current = id;
+  const c = CAREERS[id];
+  if (world) world.remove();
+  panels.length = 0;
+  chat = null;
+  step = 0;
+  setProgress(id, { visited: true });
+  world = add($('world'), 'a-entity');
+  message = 'Click the yellow dots to explore';
+  PLACES[id](world);
+  sign(world, 4.6, 0.6, '0 5.1 -6', `${t(c.place)}: ${t(c.title)}`, c.color, 100);
+  if (vr) {
+  board(world, 3.6, 0.6, '0 3.85 -4', (ctx, w, h) => { fill(ctx, '#0f172a', w, h); text(ctx, message, w / 2, 60, 36, '#fff', w - 50); });
+  board(world, 3.6, 0.4, '0 3.35 -4', (ctx, w, h) => {
+    const task = TASKS[current][step];
+    fill(ctx, task ? '#b45309' : '#15803d', w, h);
+    text(ctx, task ? `${t('Task')} ${step + 1}/3: ${t(task[0])}` : t('Day complete! Well done'), w / 2, h / 2, 36, '#fff');
+  });
+  hudBoard = board(world, 3.6, 0.5, '0 2.9 -3.5', (ctx, w, h) => { fill(ctx, '#0f172a', w, h); text(ctx, $('hud').textContent, w / 2, h / 2, 44, '#fff', w - 40); });
+  hudBoard.setAttribute('visible', false);
+  ensureMenuButton();
+  }
+  scenery(world, id);
+  resetView();
+  stopGame();
+  $('title').textContent = `${t(c.place)}: ${t(c.title)}`;
+  $('lang').value = lang;
+  document.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
+  $('soundBtn').textContent = t(soundOn ? 'Sound: On' : 'Sound: Off');
+  $('places').querySelectorAll('button').forEach((b, n) => { b.textContent = t(Object.values(CAREERS)[n].place); });
+  voiceNote();
+  $('exploreBtn').textContent = L('Explore', 'ஆராய்');
+  $('panel').hidden = true;
+  $('quizBtn').textContent = L('Quiz', 'வினாடி வினா');
+  $('gameBtn').textContent = L('Play game', 'விளையாடு');
+  refresh();
+  if (audio) { ambience(); speak(`${t('Welcome')}. ${t(c.place)}`); }
+}
+
+// walking with the VR controller thumbstick
+AFRAME.registerComponent('thumb-move', {
+  init() {
+    this.x = this.y = 0;
+    this.el.addEventListener('thumbstickmoved', e => { this.x = e.detail.x; this.y = e.detail.y; });
+  },
+  tick(time, delta) {
+    if (Math.abs(this.x) < 0.2 && Math.abs(this.y) < 0.2) return;
+    const move = new THREE.Vector3(this.x, 0, this.y).multiplyScalar(delta * 0.003);
+    move.applyAxisAngle(new THREE.Vector3(0, 1, 0), $('camera').object3D.rotation.y);
+    this.el.object3D.position.add(move);
+  }
+});
+
+/* ---------- Explore: day in the life, compare, badges ---------- */
+const L = (en, ta) => lang === 'ta' ? ta : en;
+// each: question, right choice, wrong choice (English then Tamil)
+const DAY = {
+  hospital: [['A patient suddenly has trouble breathing.', 'Call the emergency team and help at once', 'Finish your paperwork first'], ['ஒரு நோயாளிக்குத் திடீரென மூச்சுத் திணறுகிறது.', 'உடனே அவசரக் குழுவை அழைத்து உதவுவது', 'முதலில் ஆவண வேலையை முடிப்பது']],
+  school: [['Half the class did not understand the lesson.', 'Explain again with an example', 'Move to the next lesson'], ['வகுப்பில் பாதிப் பேருக்குப் பாடம் புரியவில்லை.', 'ஓர் உதாரணத்துடன் மீண்டும் விளக்குவது', 'அடுத்த பாடத்துக்குச் செல்வது']],
+  software: [['Users say the app crashes on login.', 'Reproduce the bug, then fix and test it', 'Change code and release without testing'], ['Login செய்யும்போது app நின்றுவிடுகிறது என்கிறார்கள்.', 'பிழையை மீண்டும் உருவாக்கி, சரிசெய்து சோதிப்பது', 'சோதிக்காமல் code-ஐ மாற்றி வெளியிடுவது']],
+  airport: [['A warning light comes on before take off.', 'Stop and get the engineer to check', 'Take off to stay on time'], ['விமானம் கிளம்பும் முன் எச்சரிக்கை விளக்கு எரிகிறது.', 'நிறுத்தி, பொறியாளரைச் சோதிக்கச் சொல்வது', 'நேரம் தவறாமல் இருக்கக் கிளம்புவது']],
+  court: [['You find new evidence for your client.', 'Check it and submit it properly to the court', 'Hide the parts you are unsure of and change the rest'], ['உங்கள் கட்சிக்காரருக்குப் புதிய ஆதாரம் கிடைக்கிறது.', 'சரிபார்த்து, முறைப்படி நீதிமன்றத்தில் சமர்ப்பிப்பது', 'சந்தேகமானதை மறைத்து, மீதியை மாற்றுவது']]
+};
+const panel = $('panel');
+function show(html) {
+  panel.innerHTML = `<button data-v="day">${L('A day at work', 'ஒரு வேலை நாள்')}</button><button data-v="compare">${L('Compare careers', 'தொழில்களை ஒப்பிடு')}</button><button data-v="badges">${L('My badges', 'என் பதக்கங்கள்')}</button><button data-v="match">${L('My career match', 'எனக்கேற்ற தொழில்')}</button><button data-v="cert">${L('Certificate', 'சான்றிதழ்')}</button><button data-v="close">${L('Close', 'மூடு')}</button><div>${html}</div>`;
+  panel.hidden = false;
+  if (inXR()) vrRender(html);
+}
+const views = {
+  day() {
+    const d = DAY[current][lang === 'ta' ? 1 : 0];
+    const options = [`<button data-v="right">${d[1]}</button>`, `<button data-v="wrong">${d[2]}</button>`];
+    if (Math.random() < 0.5) options.reverse();
+    show(`<h3>${d[0]}</h3>${options.join('<br>')}`);
+  },
+  right() { show(`<h3>${L('Good decision!', 'சரியான முடிவு!')}</h3>`); tone(784); },
+  wrong() { show(`<h3>${L('Think again. Safety and honesty come first.', 'மீண்டும் யோசியுங்கள். பாதுகாப்பும் நேர்மையும் முதலில்.')}</h3><button data-v="day">${L('Try again', 'மீண்டும் முயல்')}</button>`); },
+  compare() {
+    const all = Object.values(CAREERS);
+    show(`<table style="margin:auto" cellpadding="6"><tr><th></th>${all.map(c => `<th>${t(c.title)}</th>`).join('')}</tr>${Object.keys(all[0].scores).map(k => `<tr><th>${t(k)}</th>${all.map(c => `<td>${'★'.repeat(c.scores[k])}</td>`).join('')}</tr>`).join('')}</table>`);
+  },
+  badges() {
+    const p = getProgress();
+    show(Object.entries(CAREERS).map(([id, c]) => {
+      const x = p[id] || {};
+      return `<p>${t(c.place)}: ${x.visited ? '🧭' : '▫️'} ${x.task ? '🛠️' : '▫️'} ${x.score === c.quiz.length ? '🏆' : '▫️'}</p>`;
+    }).join('') + `<p>🧭 ${L('Explored', 'பார்வையிட்டது')} · 🛠️ ${L('Tasks done', 'பணிகள் முடிந்தது')} · 🏆 ${L('Full quiz score', 'Quiz முழு மதிப்பெண்')}</p>`);
+  },
+  close() { panel.hidden = true; }
+};
+panel.onclick = e => { const v = e.target.dataset.v; if (v) views[v](e.target); };
+$('exploreBtn').onclick = () => views.day();
+$('vol').oninput = e => { if (out) out.gain.value = e.target.value;
+  if (clip) clip.volume = Math.min(1, e.target.value); };
+
+/* ---------- Quiz on screen ---------- */
+let qn = 0, qs = 0;
+function quizView(result = '') {
+  const c = CAREERS[current], q = c.quiz[qn];
+  show(q ? `<p>${result}</p><h3>${qn + 1}/${c.quiz.length}. ${t(q[0])}</h3>${q[1].map((o, k) => `<button data-v="ans" data-k="${k}">${t(o)}</button>`).join('<br>')}`
+    : `<p>${result}</p><h2>${t('Score')} ${qs}/${c.quiz.length}</h2><button data-v="quiz">${t('Play again')}</button>`);
+}
+views.quiz = () => { qn = qs = 0; quizView(); };
+views.ans = el => {
+  const c = CAREERS[current], q = c.quiz[qn], right = +el.dataset.k === q[2];
+  if (right) { qs++; tone(784); } else tone(180, 0.4);
+  qn++;
+  if (qn === c.quiz.length) setProgress(current, { score: Math.max(qs, (getProgress()[current] || {}).score || 0) });
+  quizView(right ? t('Correct!') : `${t('Answer')}: ${t(q[1][q[2]])}`);
+};
+$('quizBtn').onclick = () => { stopGame(); views.quiz(); };
+
+/* ---------- Game: mission with flying items, lives, combo, levels ---------- */
+const TOOLS = {
+  hospital: ['🩺', '💉', '🌡️', '🩹', '💊'], school: ['📚', '✏️', '🌍', '📐', '📝'], software: ['💻', '⌨️', '🖱️', '💾', '🔌'],
+  airport: ['✈️', '🧳', '🎫', '🎧', '🗺️'], court: ['⚖️', '📜', '📁', '🖋️', '📕']
+};
+const MISSION = {
+  hospital: ['Save the patient', 'நோயாளியைக் காப்பாற்று'], school: ['Get the class ready', 'வகுப்பைத் தயார் செய்'],
+  software: ['Launch the app', 'App-ஐ வெளியிடு'], airport: ['Prepare the flight', 'விமானத்தைத் தயார் செய்'], court: ['Win the case', 'வழக்கை வெல்']
+};
+let game = null;
+function stopGame() {
+  if (!game) return;
+  clearInterval(game.tick);
+  game.root.remove();
+  game = null;
+}
+const status = () => { $('hud').textContent = `${MISSION[current][lang === 'ta' ? 1 : 0]} | ${'❤️'.repeat(game.lives)} | ⭐ ${game.score} | 🔥 x${game.combo} | ${L('Level', 'நிலை')} ${game.level}`; };
+function hurt() {
+  game.combo = 0; game.lives--; tone(150, 0.5, 0.3);
+  if (game.lives > 0) return status();
+  const score = game.score, key = `best-${current}`;
+  let best = score;
+  try { best = Math.max(score, +localStorage.getItem(key) || 0); localStorage.setItem(key, best); } catch (e) {}
+  stopGame(); refresh();
+  if (score >= 10) setProgress(current, { game: true });
+  show(`<h2>${L('Game over', 'ஆட்டம் முடிந்தது')}</h2><h3>⭐ ${score} | 🏆 ${best}</h3><button data-v="play">${L('Play again', 'மீண்டும் விளையாடு')}</button>`);
+}
+function spawn() {
+  const good = Math.random() < 0.6;
+  const others = Object.keys(TOOLS).filter(k => k !== current);
+  const set = TOOLS[good ? current : others[Math.floor(Math.random() * others.length)]];
+  const icon = set[Math.floor(Math.random() * set.length)];
+  const x = (Math.random() - 0.5) * 2, y = 1 + Math.random() * 1.2;
+  const item = board(game.root, 0.55, 0.55, `${x} ${y} -5`, (ctx, w, h) => {
+    fill(ctx, '#1e1b4b', w, h);
+    ctx.font = `${h * 0.65}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(icon, w / 2, h / 2);
+  });
+  item.setAttribute('class', 'btn');
+  item.setAttribute('animation', `property: position; to: ${x} ${y} 2.5; easing: linear; dur: ${Math.max(2500, 6000 - game.level * 500)}`);
+  item.addEventListener('animationcomplete', () => { item.remove(); if (game && good) hurt(); });
+  item.addEventListener('click', () => setTimeout(() => {
+    if (!game || !item.parentNode) return;
+    item.remove();
+    if (!good) return hurt();
+    game.combo++; game.score += game.combo; game.level = 1 + Math.floor(game.score / 20);
+    note(600 + game.combo * 80, 0.2, 0.15); note(900 + game.combo * 80, 0.25, 0.12, 0.1);
+    status();
+  }));
+}
+views.play = () => {
+  stopGame(); $('panel').hidden = true; resetView();
+  game = { score: 0, lives: 3, combo: 0, level: 1, wait: 0, root: add(world, 'a-entity') };
+  status();
+  game.tick = setInterval(() => { if (--game.wait <= 0) { spawn(); game.wait = Math.max(2, 5 - game.level); } }, 300);
+};
+$('gameBtn').onclick = () => {
+  stopGame();
+  show(`<h2>${MISSION[current][lang === 'ta' ? 1 : 0]}</h2><p style="font-size:32px">${TOOLS[current].join(' ')}</p><p>${L('Tap only these as they fly to you. Avoid other items. You have 3 lives. Catch in a row for bonus points.', 'உங்களை நோக்கி வரும் இந்தப் பொருள்களை மட்டும் தொடுங்கள். மற்றவற்றைத் தொடாதீர்கள். 3 உயிர்கள். தொடர்ந்து பிடித்தால் கூடுதல் புள்ளிகள்.')}</p><button data-v="play">${L('Start', 'தொடங்கு')}</button>`);
+};
+
+/* ---------- More sounds, with a sound board ---------- */
+const run = (n, gap, fn) => { for (let k = 0; k < n; k++) later(k * gap, fn); };
+const SOUNDS = {
+  hospital: [['🚑', siren], ['💓', () => run(5, 700, () => note(940, 0.12, 0.1))], ['🔔', chime], ['🛏️', () => noise(2, 250, 0.5)]],
+  school: [['🔔', bell], ['✏️', () => run(9, 130, () => noise(0.08, 5000, 0.2))], ['📖', () => noise(0.5, 2500, 0.3)], ['👏', () => run(25, 60, () => noise(0.04, 2000, 0.4))]],
+  software: [['⌨️', () => run(16, 90, () => noise(0.025, 3500, 0.3))], ['📩', () => { note(880, 0.2, 0.15); note(1320, 0.4, 0.12, 0.15); }], ['📞', () => run(14, 80, () => note(950, 0.07, 0.08))], ['🖱️', () => run(2, 150, () => noise(0.015, 6000, 0.5))]],
+  airport: [['✈️', () => { noise(6, 900, 0.5); note(80, 6, 0.15, 0, 'sawtooth', 320); }], ['📢', chime], ['📻', () => { noise(0.3, 3000, 0.2); note(1200, 0.15, 0.08, 0.35); }], ['🧳', () => run(18, 110, () => noise(0.07, 300, 0.4))]],
+  court: [['🔨', knock], ['📜', () => noise(0.6, 3000, 0.25)], ['👥', () => noise(3, 350, 0.25)], ['🖋️', () => noise(0.15, 500, 0.8)]]
+};
+views.sounds = () => show(SOUNDS[current].map((x, k) => `<button style="font-size:36px" data-v="snd" data-k="${k}">${x[0]}</button>`).join(''));
+views.snd = el => SOUNDS[current][+el.dataset.k][1]();
+setInterval(() => { if (audio && soundOn && !game) SOUNDS[current][Math.floor(Math.random() * 4)][1](); }, 9000);
+
+/* ---------- Sky and surroundings ---------- */
+function resetView() {
+  $('rig').object3D.position.set(0, 0, 4);
+  const look = $('camera').components['look-controls'];
+  if (look) { look.yawObject.rotation.y = 0; look.pitchObject.rotation.x = 0; }
+}
+function scenery(p, id) {
+  const sky = { hospital: '#60a5fa', school: '#38bdf8', software: '#312e81', airport: '#0284c7', court: '#f97316' }[id];
+  const canvas = document.createElement('canvas');
+  canvas.width = 4; canvas.height = 256;
+  const x = canvas.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 150);
+  g.addColorStop(0, sky); g.addColorStop(1, '#fef3c7');
+  x.fillStyle = g; x.fillRect(0, 0, 4, 256);
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const mesh = document.querySelector('a-sky').getObject3D('mesh');
+  mesh.material.map = map; mesh.material.color.set('#fff'); mesh.material.needsUpdate = true;
+  const land = add(p, 'a-entity');
+  new THREE.TextureLoader().load(`backgrounds/${id}.jpg`, photo => {
+    if (current !== id || !land.parentNode) return;
+    photo.colorSpace = THREE.SRGBColorSpace;
+    mesh.material.map = photo; mesh.material.needsUpdate = true;
+    land.setAttribute('visible', false);
+    walls.forEach(w => w.setAttribute('visible', false));
+  }, undefined, () => {});
+  p = land;
+  box(p, '0 -0.2 0', 120, 0.1, 120, '#4d7c0f');
+  for (let n = 0; n < 24; n++) {
+    const a = n / 24 * Math.PI * 2, at = d => `${Math.cos(a) * d} `, z = d => ` ${Math.sin(a) * d}`, h = 4 + (n * 7) % 9;
+    box(p, at(34) + h / 2 + z(34), 4, h, 4, ['#94a3b8', '#cbd5e1', '#a8a29e'][n % 3]);
+    cyl(p, at(24) + 1 + z(24), 0.25, 2, '#713f12');
+    ball(p, at(24) + 2.6 + z(24), 1.2, '#166534');
+    if (n % 3 === 0) [0, 1.4].forEach(k => ball(p, `${Math.cos(a) * 28 + k} ${15 + n % 4} ${Math.sin(a) * 28}`, 1.3, '#ffffff'));
+  }
+}
+
+$('soundsBtn').onclick = () => views.sounds();
+
+/* ---------- Certificate: needs a finished quiz and 10 game points ---------- */
+views.cert = () => {
+  const p = getProgress()[current] || {};
+  if (p.score === undefined || !p.game) {
+    return show(`<h3>${L('To get the certificate for this place', 'இந்த இடத்தின் சான்றிதழ் பெற')}</h3><p>${p.score === undefined ? '⬜' : '✅'} ${L('Finish the quiz', 'Quiz-ஐ முடிக்கவும்')}<br>${p.game ? '✅' : '⬜'} ${L('Score 10 or more in the game', 'ஆட்டத்தில் 10 அல்லது அதற்கு மேல் எடுக்கவும்')}</p>`);
+  }
+  show(`<p><input id="who" maxlength="40" placeholder="${L('Your name', 'உங்கள் பெயர்')}" style="padding:10px;border-radius:8px"></p><button data-v="download">${L('Download certificate', 'சான்றிதழைப் பதிவிறக்கு')}</button>`);
+};
+views.download = () => {
+  const name = $('who').value.trim();
+  if (!name) return $('who').focus();
+  const c = document.createElement('canvas'); c.width = 1600; c.height = 1130;
+  const x = c.getContext('2d');
+  x.fillStyle = '#fffdf5'; x.fillRect(0, 0, 1600, 1130);
+  x.strokeStyle = '#1e3a8a'; x.lineWidth = 24; x.strokeRect(40, 40, 1520, 1050);
+  x.textAlign = 'center';
+  const line = (v, y, size, color = '#111827') => { x.fillStyle = color; x.font = `bold ${size}px sans-serif`; x.fillText(v, 800, y, 1400); };
+  line('CareerVerse World', 220, 70, '#1e3a8a');
+  line(L('Certificate of Exploration', 'ஆய்வுச் சான்றிதழ்'), 350, 64);
+  line(name, 540, 90, '#b45309');
+  line(L('has completed the quiz and game for', 'கீழ்க்கண்ட தொழிலின் quiz மற்றும் ஆட்டத்தை முடித்துள்ளார்'), 670, 40);
+  line(t(CAREERS[current].title), 770, 64, '#1e3a8a');
+  line(`Quiz: ${getProgress()[current].score}/${CAREERS[current].quiz.length}`, 870, 40);
+  line(new Date().toLocaleDateString('en-IN'), 990, 36);
+  const a = document.createElement('a');
+  a.href = c.toDataURL('image/png'); a.download = `certificate-${current}.png`; a.click();
+};
+
+/* ---------- Career match: 10 questions, two for each place ---------- */
+const MATCH = [
+  ['hospital', 'Do you like caring for someone who is unwell?', 'உடல்நிலை சரியில்லாதவரைக் கவனித்துக்கொள்ளப் பிடிக்குமா?'],
+  ['school', 'Do you enjoy explaining lessons to your friends?', 'நண்பர்களுக்குப் பாடம் சொல்லிக்கொடுக்கப் பிடிக்குமா?'],
+  ['software', 'Do you like solving puzzles on a computer?', 'கணினியில் புதிர்களைத் தீர்க்கப் பிடிக்குமா?'],
+  ['airport', 'Do planes and travel excite you?', 'விமானங்களும் பயணமும் உங்களுக்கு ஆர்வம் தருமா?'],
+  ['court', 'Do you speak up when something is unfair?', 'அநியாயம் நடந்தால் குரல் கொடுப்பீர்களா?'],
+  ['hospital', 'Can you stay calm in an emergency?', 'அவசர நேரத்தில் அமைதியாக இருக்க முடியுமா?'],
+  ['school', 'Are you patient with younger children?', 'சின்னக் குழந்தைகளிடம் பொறுமையாக இருப்பீர்களா?'],
+  ['software', 'Would you like to build your own app?', 'சொந்தமாக ஒரு app உருவாக்க விருப்பமா?'],
+  ['airport', 'Can you follow a checklist carefully every time?', 'ஒவ்வொரு முறையும் checklist-ஐக் கவனமாகப் பின்பற்ற முடியுமா?'],
+  ['court', 'Do you like debates and giving reasons?', 'விவாதம் செய்து காரணம் சொல்லப் பிடிக்குமா?']
+];
+let mn = 0, points = {};
+function matchView() {
+  const q = MATCH[mn];
+  if (q) return show(`<h3>${mn + 1}/${MATCH.length}. ${q[lang === 'ta' ? 2 : 1]}</h3>` + [[L('Yes', 'ஆம்'), 2], [L('Sometimes', 'சில நேரம்'), 1], [L('No', 'இல்லை'), 0]].map(([w, v]) => `<button data-v="reply" data-k="${v}">${w}</button>`).join(''));
+  const list = Object.entries(CAREERS).map(([id, c]) => [id, c, (points[id] || 0) * 25]).sort((a, b) => b[2] - a[2]);
+  show(`<h3>${L('Your interest match', 'உங்கள் ஆர்வப் பொருத்தம்')}</h3>` + list.map(([id, c, pc]) =>
+    `<div style="max-width:420px;margin:8px auto;text-align:left">${t(c.title)}: ${pc}%<div style="height:10px;width:${pc}%;background:${c.color};border-radius:5px"></div><button data-v="visit" data-k="${id}">${t(c.place)}</button></div>`).join('') +
+    `<p>${L('This is only a starting point, not a final decision. Talk to a teacher or parent too.', 'இது ஒரு தொடக்கம் மட்டுமே, இறுதி முடிவு அல்ல. ஆசிரியர் அல்லது பெற்றோரிடமும் பேசுங்கள்.')}</p>`);
+}
+views.match = () => { mn = 0; points = {}; matchView(); };
+views.reply = el => { const id = MATCH[mn][0]; points[id] = (points[id] || 0) + +el.dataset.k; mn++; matchView(); };
+views.visit = el => go(el.dataset.k);
+
+/* ---------- Page buttons ---------- */
+for (const [id, c] of Object.entries(CAREERS)) {
+  const b = add($('places'), 'button');
+  b.textContent = c.place;
+  b.onclick = () => go(id);
+}
+$('lang').onchange = e => { speechSynthesis.cancel(); setLang(e.target.value); go(current); };
+$('soundBtn').onclick = e => {
+  soundOn = !soundOn;
+  if (!soundOn && window.speechSynthesis) speechSynthesis.cancel();
+  e.target.textContent = t(soundOn ? 'Sound: On' : 'Sound: Off');
+  if (audio) soundOn ? audio.resume() : audio.suspend();
+  if (clip) soundOn ? clip.play().catch(() => {}) : clip.pause();
+};
+function start() {
+  $('start').style.display = 'none';
+  audio = new (window.AudioContext || window.webkitAudioContext)();
+  out = audio.createGain();
+  out.gain.value = $('vol').value;
+  out.connect(audio.destination);
+  ambience();
+  speak(`${t('Welcome')}. ${t(CAREERS[current].place)}`);
+}
+$('startBtn').onclick = start;
+$('gazeBtn').onclick = () => {
+  vr = true;
+  go(current);
+  start();
+  scene.removeAttribute('cursor');
+  add($('camera'), 'a-ring', { position: '0 0 -0.8', 'radius-inner': 0.008, 'radius-outer': 0.015,
+    material: 'shader: flat; color: #111827', cursor: 'fuse: true; fuseTimeout: 1500', raycaster: 'objects: .btn, .btn *' });
+  scene.enterVR();
+  xrOn = true;
+};
+
+/* =====================================================================
+   VR CONTROLLER SUPPORT
+   All the screen menus (Explore, Quiz, Game, Badges, Certificate, Sounds,
+   Language, Places...) are drawn again as 3D boards inside VR, so they
+   can be clicked with the controller trigger (or the gaze cursor).
+   Open the menu: press A / B / X / Y on the controller, or point at the
+   small "Menu" button at the bottom of your view.
+   ===================================================================== */
+Object.assign(TA, {
+  'VR headset (use controllers)': 'VR ஹெட்செட் (கண்ட்ரோலர்)',
+  'Menu': 'மெனு'
+});
+const VRW = 2.6, PPM = 400;               // panel width in metres, pixels per metre
+const FONT = 'Arial, "Noto Sans Tamil", sans-serif';
+const measure = document.createElement('canvas').getContext('2d');
+
+function wrapLines(str, size, max) {
+  measure.font = `bold ${size}px ${FONT}`;
+  const lines = [];
+  let line = '';
+  String(str).split(' ').forEach(word => {
+    if (line && measure.measureText(line + ' ' + word).width > max) { lines.push(line); line = word; }
+    else line = line ? line + ' ' + word : word;
+  });
+  lines.push(line);
+  return lines;
+}
+function drawLines(ctx, lines, x, y, size, color, align = 'center') {
+  ctx.font = `bold ${size}px ${FONT}`;
+  ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'middle';
+  const lh = size * 1.25, top = y - (lines.length - 1) * lh / 2;
+  lines.forEach((ln, i) => ctx.fillText(ln, x, top + i * lh));
+}
+
+// a flat board that is always drawn on top of the scenery, so walls never hide it
+function vrBoard(parent, w, h, position, draw, order = 1000) {
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(w * PPM); canvas.height = Math.round(h * PPM);
+  const ctx = canvas.getContext('2d');
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const el = add(parent, 'a-entity', { geometry: `primitive: plane; width: ${w}; height: ${h}`, position });
+  el.addEventListener('loaded', () => {
+    const mesh = el.getObject3D('mesh');
+    if (!mesh) return;                       // the board was removed before it finished loading
+    mesh.material = new THREE.MeshBasicMaterial({ map, depthTest: false });
+    mesh.renderOrder = order;
+  });
+  el.redraw = () => { draw(ctx, canvas.width, canvas.height); map.needsUpdate = true; };
+  el.redraw();
+  return el;
+}
+// a button the controller laser (or gaze cursor) can press
+function vrButton(parent, w, h, position, label, color, size, action) {
+  let hover = false;
+  const b = vrBoard(parent, w, h, position, (ctx, cw, ch) => {
+    ctx.fillStyle = hover ? '#fde047' : color; ctx.fillRect(0, 0, cw, ch);
+    ctx.strokeStyle = hover ? '#ffffff' : '#ffffff80'; ctx.lineWidth = hover ? 10 : 4; ctx.strokeRect(2, 2, cw - 4, ch - 4);
+    drawLines(ctx, wrapLines(label, size, cw - 30), cw / 2, ch / 2, size, hover ? '#111827' : '#ffffff');
+  }, 1001);                                // buttons are drawn after the panel background
+  b.setAttribute('class', 'btn');
+  b.addEventListener('mouseenter', () => { hover = true; b.redraw(); });
+  b.addEventListener('mouseleave', () => { hover = false; b.redraw(); });
+  b.addEventListener('click', () => { tone(620, 0.08, 0.12); setTimeout(action); });
+  return b;
+}
+
+// turn the HTML that show() receives into a list of text / table / button items
+function vrItems(html) {
+  const holder = document.createElement('div');
+  holder.innerHTML = html;
+  const items = [];
+  const walk = node => node.childNodes.forEach(n => {
+    if (n.nodeType === 3) {
+      const s = n.textContent.replace(/\s+/g, ' ').trim();
+      if (s) items.push({ type: 'text', text: s, size: 40, color: '#ffffff' });
+      return;
+    }
+    if (n.nodeType !== 1) return;
+    const tag = n.tagName;
+    if (tag === 'BUTTON') {
+      if (n.dataset.v !== 'download') items.push({ type: 'btn', label: n.textContent.trim(), el: n });
+    } else if (tag === 'TABLE') {
+      items.push({ type: 'table', rows: [...n.rows].map(r => [...r.cells].map(c => c.textContent.trim())) });
+    } else if (tag === 'INPUT') {
+      items.push({ type: 'text', size: 34, color: '#fde047',
+        text: L('To type your name and download the certificate, take off the headset and use the screen.', 'பெயர் எழுதிச் சான்றிதழைப் பதிவிறக்க, ஹெட்செட்டைக் கழற்றித் திரையில் செய்யுங்கள்.') });
+    } else if (tag === 'H2') items.push({ type: 'text', text: n.textContent.trim(), size: 58, color: '#fde047' });
+    else if (tag === 'H3') items.push({ type: 'text', text: n.textContent.trim(), size: 46, color: '#ffffff' });
+    else if (tag !== 'BR') walk(n);
+  });
+  walk(holder);
+  // group neighbouring buttons into rows: short labels sit side by side
+  const rows = [];
+  let run = [];
+  const flush = () => {
+    if (!run.length) return;
+    const longest = Math.max(...run.map(b => b.label.length));
+    const cols = Math.min(run.length, longest <= 10 ? 4 : longest <= 22 && run.length >= 4 ? 2 : 1);
+    for (let i = 0; i < run.length; i += cols) rows.push({ type: 'btns', list: run.slice(i, i + cols) });
+    run = [];
+  };
+  items.forEach(it => { if (it.type === 'btn') run.push(it); else { flush(); rows.push(it); } });
+  flush();
+  return rows;
+}
+
+// where to put a panel so it appears in front of wherever the student is looking
+function vrFront(dist) {
+  const cam = $('camera').object3D, pos = new THREE.Vector3(), q = new THREE.Quaternion();
+  cam.getWorldPosition(pos); cam.getWorldQuaternion(q);
+  const f = new THREE.Vector3(0, 0, -1).applyQuaternion(q);
+  f.y = 0;
+  if (f.lengthSq() < 0.01) f.set(0, 0, -1);
+  f.normalize();
+  return { x: pos.x + f.x * dist, y: pos.y, z: pos.z + f.z * dist, yaw: Math.atan2(-f.x, -f.z) * 180 / Math.PI };
+}
+
+let vrPanel = null, hudBoard = null, vrMenuBtn = null, xrOn = false;
+const inXR = () => xrOn || scene.is('vr-mode');
+function menuButtonShown(on) {
+  if (!vrMenuBtn) return;
+  vrMenuBtn.setAttribute('visible', on);
+  vrMenuBtn.setAttribute('class', on ? 'btn' : '');   // a hidden button must not catch the laser
+}
+function vrClear() { if (vrPanel) { vrPanel.remove(); vrPanel = null; } menuButtonShown(true); }
+
+function vrRender(html) {
+  vrClear();
+  menuButtonShown(false);
+  const rows = vrItems(html);
+  const inner = VRW - 0.3, gap = 0.05, pad = 0.12, colGap = 0.08;
+
+  // 1. measure everything (heights in metres)
+  rows.forEach(r => {
+    if (r.type === 'text') {
+      r.lines = wrapLines(r.text, r.size, inner * PPM);
+      r.h = r.lines.length * r.size * 1.25 / PPM + 0.04;
+    } else if (r.type === 'table') {
+      const n = Math.max(...r.rows.map(x => x.length)), total = inner * PPM;
+      const first = n > 3 ? 260 : total / n;
+      r.colW = n === 1 ? [total] : [first, ...Array(n - 1).fill((total - first) / (n - 1))];
+      r.cells = r.rows.map(row => row.map((c, i) => wrapLines(c, 22, r.colW[i] - 10)));
+      r.rowH = r.cells.map(row => Math.max(...row.map(l => l.length)) * 22 * 1.25 + 18);
+      r.h = r.rowH.reduce((a, b) => a + b, 0) / PPM;
+    } else {
+      const cols = r.list.length;
+      r.bw = cols === 1 ? 2.0 : (inner - (cols - 1) * colGap) / cols;
+      r.list.forEach(b => {
+        b.size = b.label.length <= 3 ? 72 : 36;
+        b.lines = wrapLines(b.label, b.size, r.bw * PPM - 30);
+        b.bh = Math.max(0.2, b.lines.length * b.size * 1.25 / PPM + 0.09);
+      });
+      r.h = Math.max(...r.list.map(b => b.bh));
+    }
+  });
+  // navigation buttons (the same ones the screen panel has) + a "More" button
+  const nav = [...panel.querySelectorAll(':scope > button')].map(b => ({ label: b.textContent.trim(), el: b }));
+  nav.splice(Math.max(0, nav.length - 1), 0, { label: L('☰ More', '☰ மேலும்'), el: { dataset: { v: 'menu' } } });
+  const navCols = 4, navW = (inner - (navCols - 1) * colGap) / navCols;
+  nav.forEach(b => { b.lines = wrapLines(b.label, 30, navW * PPM - 20); });
+  const navBh = Math.max(0.2, Math.max(...nav.map(b => b.lines.length)) * 30 * 1.25 / PPM + 0.08);
+  const navRows = Math.ceil(nav.length / navCols);
+  const navH = navRows * navBh + (navRows - 1) * 0.06;
+
+  // 2. positions from the top edge
+  let y = pad;
+  rows.forEach(r => { r.top = y; y += r.h + gap; });
+  const navTop = y + 0.03;
+  const H = navTop + navH + pad;
+
+  // 3. build the panel
+  const f = vrFront(1.9);
+  const s = Math.min(1, 2.3 / H);
+  vrPanel = add($('world'), 'a-entity', { position: `${f.x} ${f.y} ${f.z}`, rotation: `0 ${f.yaw} 0`, scale: `${s} ${s} ${s}` });
+  vrBoard(vrPanel, VRW, H, '0 0 0', (ctx, w, h) => {
+    ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#4f46e5'; ctx.lineWidth = 10; ctx.strokeRect(5, 5, w - 10, h - 10);
+    rows.forEach(r => {
+      if (r.type === 'text') drawLines(ctx, r.lines, w / 2, (r.top + r.h / 2) * PPM, r.size, r.color);
+      else if (r.type === 'table') {
+        let ty = r.top * PPM;
+        r.cells.forEach((row, ri) => {
+          if (ri % 2 === 0) { ctx.fillStyle = '#1e293b'; ctx.fillRect(w / 2 - inner * PPM / 2, ty, inner * PPM, r.rowH[ri]); }
+          let tx = w / 2 - inner * PPM / 2;
+          row.forEach((lines, ci) => {
+            drawLines(ctx, lines, tx + r.colW[ci] / 2, ty + r.rowH[ri] / 2, 22, ri === 0 || ci === 0 ? '#fde047' : '#ffffff');
+            tx += r.colW[ci];
+          });
+          ty += r.rowH[ri];
+        });
+      }
+    });
+  });
+  const place = (b, w, h, x, top, color, size, closeIt) => {
+    const el = vrButton(vrPanel, w, h, `${x} ${H / 2 - top - h / 2} 0.02`, b.label, color, size,
+      () => { const v = b.el.dataset.v; if (views[v]) views[v](b.el); });
+    return el;
+  };
+  rows.filter(r => r.type === 'btns').forEach(r => {
+    const total = r.list.length * r.bw + (r.list.length - 1) * colGap;
+    r.list.forEach((b, i) => place(b, r.bw, r.h, -total / 2 + r.bw / 2 + i * (r.bw + colGap), r.top, '#4f46e5', b.size));
+  });
+  nav.forEach((b, i) => {
+    const col = i % navCols, row = Math.floor(i / navCols);
+    const total = navCols * navW + (navCols - 1) * colGap;
+    place(b, navW, navBh, -total / 2 + navW / 2 + col * (navW + colGap), navTop + row * (navBh + 0.06),
+      b.el.dataset.v === 'close' ? '#dc2626' : '#0f766e', 30);
+  });
+}
+// the screen panel and the VR panel always open and close together
+new MutationObserver(() => { if (panel.hidden) vrClear(); }).observe(panel, { attributes: true, attributeFilter: ['hidden'] });
+
+// game score etc. also shown in 3D
+new MutationObserver(() => {
+  if (hudBoard) { hudBoard.setAttribute('visible', !!game); hudBoard.redraw(); }
+}).observe($('hud'), { childList: true, characterData: true, subtree: true });
+
+/* ---------- Menu button, controller buttons, extra menu pages ---------- */
+function ensureMenuButton() {
+  if (vrMenuBtn) return;
+  // small button fixed at the bottom of your view
+  vrMenuBtn = vrButton($('camera'), 0.5, 0.14, '0 -0.55 -1.3', '☰ ' + L('Menu', 'மெனு'), '#4f46e5', 40, toggleMenu);
+}
+function toggleMenu() {
+  if (!panel.hidden) { panel.hidden = true; return; }
+  if (game) { stopGame(); refresh(); }   // opening the menu ends a running game
+  views.menu();
+}
+['abuttondown', 'bbuttondown', 'xbuttondown', 'ybuttondown'].forEach(name =>
+  scene.addEventListener(name, () => { if (inXR()) toggleMenu(); }));
+
+views.menu = () => show(`<h2>${L('Menu', 'மெனு')}</h2>` + [
+  ['quizGo', L('Quiz', 'வினாடி வினா')],
+  ['gameGo', L('Play game', 'விளையாடு')],
+  ['sounds', '🔊 ' + L('Sounds', 'ஒலிகள்')],
+  ['places', L('Visit another place', 'வேறு இடம் செல்')],
+  ['langGo', lang === 'ta' ? 'Switch to English' : 'தமிழுக்கு மாறு'],
+  ['soundGo', t(soundOn ? 'Sound: On' : 'Sound: Off')]
+].map(([v, w]) => `<button data-v="${v}">${w}</button>`).join(''));
+views.quizGo = () => { stopGame(); views.quiz(); };
+views.gameGo = () => $('gameBtn').onclick();
+views.places = () => show(Object.entries(CAREERS).map(([id, c]) => `<button data-v="visit" data-k="${id}">${t(c.place)}</button>`).join(''));
+views.langGo = () => { if (window.speechSynthesis) speechSynthesis.cancel(); setLang(lang === 'ta' ? 'en' : 'ta'); go(current); views.menu(); };
+views.soundGo = () => { $('soundBtn').onclick({ target: $('soundBtn') }); views.menu(); };
+
+/* ---------- Test the VR menus on a computer: open world.html?vr=1 ---------- */
+if (new URLSearchParams(location.search).get('vr') === '1') {
+  vr = true; xrOn = true;
+  const css = document.createElement('style');
+  css.textContent = '#panel{display:none!important}';   // the screen panel would hide the 3D one
+  document.head.appendChild(css);
+}
+
+/* ---------- Entering and leaving VR ---------- */
+scene.addEventListener('enter-vr', () => {
+  xrOn = true;
+  if (!vr) { vr = true; go(current); }   // build the 3D boards for VR
+  ensureMenuButton();
+});
+scene.addEventListener('exit-vr', () => { xrOn = false; vrClear(); });
+$('vrBtn').onclick = () => {
+  vr = true;
+  go(current);
+  start();
+  scene.enterVR();
+};
+
+if (scene.hasLoaded) go(current);
+else scene.addEventListener('loaded', () => go(current));
+</script>
+</body>
+</html>
